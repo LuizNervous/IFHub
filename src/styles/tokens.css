@@ -26,7 +26,7 @@
 
   /* Tipografia */
   --font-sans: "Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-serif: Georgia, "Times New Roman", serif;
+  --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
   /* Medidas */
   --header-height: 72px;
   --radius: 12px;

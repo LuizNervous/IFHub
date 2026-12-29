@@ -4,8 +4,10 @@
   align-items: center;
   gap: 6px;
   padding: 3px 11px;
+  font-family: inherit;
   font-size: 0.78rem;
   font-weight: 600;
+  line-height: 1.4;
   color: var(--tag-color);
   /* color-mix: mistura a cor da tag com transparente, gerando fundo e borda suaves */
   background: color-mix(in srgb, var(--tag-color) 12%, transparent);
@@ -16,8 +18,93 @@
 /* Bolinha colorida antes do nome */
 .tag::before {
   content: "";
+  flex-shrink: 0;
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: var(--tag-color);
+  transition:
+    transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.28s ease;
+}
+
+.tag--interactive {
+  cursor: pointer;
+  transition:
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.28s ease,
+    border-color 0.28s ease,
+    box-shadow 0.32s ease,
+    color 0.25s ease;
+}
+
+.tag--interactive:focus-visible {
+  outline: 2px solid var(--tag-color, var(--color-sky));
+  outline-offset: 2px;
+  color: var(--color-white);
+  background: color-mix(in srgb, var(--tag-color) 24%, transparent);
+  border-color: color-mix(in srgb, var(--tag-color) 78%, transparent);
+  box-shadow:
+    0 4px 14px color-mix(in srgb, var(--tag-color) 28%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transform: translateY(-1px) scale(1.04);
+}
+
+.tag--interactive:focus-visible::before {
+  transform: scale(1.25);
+  box-shadow: 0 0 8px var(--tag-color);
+}
+
+.tag--interactive:active {
+  transform: scale(0.95);
+  transition-duration: 0.12s;
+}
+
+.tag--interactive.is-active {
+  color: var(--color-white);
+  background: color-mix(in srgb, var(--tag-color) 28%, transparent);
+  border-color: var(--tag-color);
+  box-shadow:
+    0 0 16px color-mix(in srgb, var(--tag-color) 32%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.tag--interactive.is-active::before {
+  box-shadow: 0 0 8px var(--tag-color);
+}
+
+@media (hover: hover) {
+  .tag--interactive:hover {
+    color: var(--color-white);
+    background: color-mix(in srgb, var(--tag-color) 24%, transparent);
+    border-color: color-mix(in srgb, var(--tag-color) 78%, transparent);
+    box-shadow:
+      0 4px 14px color-mix(in srgb, var(--tag-color) 28%, transparent),
+      inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    transform: translateY(-1px) scale(1.04);
+  }
+
+  .tag--interactive:hover::before {
+    transform: scale(1.25);
+    box-shadow: 0 0 8px var(--tag-color);
+  }
+
+  .tag--interactive:active {
+    transform: scale(0.95);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tag::before,
+  .tag--interactive {
+    transition: none;
+  }
+
+  .tag--interactive:hover,
+  .tag--interactive:focus-visible,
+  .tag--interactive:active,
+  .tag--interactive:hover::before,
+  .tag--interactive:focus-visible::before {
+    transform: none;
+  }
 }

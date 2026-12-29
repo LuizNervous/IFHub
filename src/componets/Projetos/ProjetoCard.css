@@ -1,3 +1,8 @@
+.project-card__frame {
+  height: 100%;
+  border-radius: 18px;
+}
+
 .project-card {
   --card-accent: var(--color-teal);
   --turma-badge-color: var(--color-teal);
@@ -25,6 +30,52 @@
   transform: perspective(1000px) translateY(-6px) rotateX(var(--rotate-x)) rotateY(var(--rotate-y));
   border-color: color-mix(in srgb, var(--card-accent) 55%, transparent);
   box-shadow: 0 20px 48px color-mix(in srgb, var(--card-accent) 16%, transparent);
+}
+
+/* ===== Scanner da roleta visual ("Sortear") ===== */
+.project-card[data-roulette="scanning"] {
+  opacity: 1;
+  transform: translateY(-4px) scale(1.012);
+  border-color: color-mix(in srgb, var(--card-accent) 85%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--card-accent) 72%, transparent),
+    0 16px 40px color-mix(in srgb, var(--card-accent) 26%, transparent);
+  transition: transform 0.1s ease-out, border-color 0.08s ease, box-shadow 0.1s ease, opacity 0.1s ease;
+}
+
+.project-card[data-roulette="winner"] {
+  opacity: 1;
+  transform: translateY(-6px) scale(1.022);
+  border-color: var(--card-accent);
+  box-shadow:
+    0 0 0 2px var(--card-accent),
+    0 0 36px color-mix(in srgb, var(--card-accent) 42%, transparent),
+    0 24px 56px rgba(0, 0, 0, 0.55);
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.14s ease,
+    box-shadow 0.22s ease;
+}
+
+.project-card[data-roulette="scanning"] .project-card__glow,
+.project-card[data-roulette="winner"] .project-card__glow {
+  opacity: 1;
+  background: radial-gradient(
+    circle 340px at 50% 30%,
+    color-mix(in srgb, var(--card-accent) 26%, transparent),
+    transparent 74%
+  );
+}
+
+/* ===== Destaque ao passar o mouse na barra "Stack do campus" ===== */
+.project-card[data-tech-preview="dimmed"] {
+  opacity: 0.34;
+  filter: saturate(0.65);
+  transition: opacity 0.22s ease, filter 0.22s ease, transform 0.18s ease-out,
+    border-color var(--transition), box-shadow var(--transition);
+}
+
+.project-card[data-tech-preview="match"] {
+  border-color: color-mix(in srgb, var(--card-accent) 72%, transparent);
+  box-shadow: 0 14px 36px color-mix(in srgb, var(--card-accent) 20%, transparent);
 }
 
 /* ===== Luz que segue o mouse ===== */
@@ -152,6 +203,14 @@
   padding: 24px;
 }
 
+.project-card__meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
 .project-card__meta {
   margin: 0;
   font-size: 0.75rem;
@@ -159,6 +218,23 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--turma-badge-color, var(--color-green));
+}
+
+.project-card__featured-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--color-white);
+  background: color-mix(in srgb, var(--card-accent) 18%, rgba(5, 8, 13, 0.5));
+  border: 1px solid color-mix(in srgb, var(--card-accent) 52%, transparent);
+  border-radius: 999px;
+}
+
+.project-card__featured-pill svg {
+  color: var(--card-accent);
 }
 
 .project-card__title {
@@ -180,6 +256,8 @@
 }
 
 .project-card__tags {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -267,33 +345,95 @@
   list-style: none;
 }
 
-/* Avatar maior e sobreposição menor com expansão em leque no hover */
+/* Avatar maior e sobreposição menor com expansão em leque + tooltip de nome/função */
+.project-card__avatar-item {
+  position: relative;
+  transition: margin-left 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.project-card__avatar-item + .project-card__avatar-item {
+  margin-left: -6px;
+}
+
+.project-card__team:hover .project-card__avatar-item + .project-card__avatar-item,
+.project-card__team:focus-within .project-card__avatar-item + .project-card__avatar-item {
+  margin-left: 5px;
+}
+
 .project-card__avatar {
   display: grid;
   place-items: center;
   width: 32px;
   height: 32px;
+  padding: 0;
+  font: inherit;
   font-size: 0.68rem;
   font-weight: 700;
   color: var(--color-sky);
   background: var(--color-navy-soft);
+  border: none;
   border-radius: 50%;
   box-shadow: 0 0 0 2px var(--color-navy);
-  transition: margin-left 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.25s ease;
+  cursor: pointer;
+  transition: transform 0.25s ease, color var(--transition), background var(--transition);
 }
 
-.project-card__avatar + .project-card__avatar {
-  margin-left: -6px;
-}
-
-.project-card__team:hover .project-card__avatar + .project-card__avatar {
-  margin-left: 5px;
-}
-
-.project-card__avatar:hover {
-  transform: translateY(-4px) scale(1.1);
+.project-card__avatar:hover,
+.project-card__avatar:focus-visible {
+  color: var(--color-white);
+  background: color-mix(in srgb, var(--color-sky) 24%, var(--color-navy-soft));
+  transform: translateY(-4px) scale(1.08);
   z-index: 2;
+}
+
+.project-card__tooltip {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: max-content;
+  max-width: 210px;
+  padding: 7px 11px;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--color-white);
+  background: rgba(5, 12, 24, 0.96);
+  border: 1px solid color-mix(in srgb, var(--color-sky) 45%, var(--color-border));
+  border-radius: 10px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 6px);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.project-card__avatar-item:first-child .project-card__tooltip {
+  left: 0;
+  transform: translateY(6px);
+}
+
+.project-card__tooltip strong {
+  font-weight: 600;
+  color: var(--color-white);
+}
+
+.project-card__tooltip span {
+  font-size: 0.72rem;
+  color: var(--color-muted);
+}
+
+.project-card__avatar-item:hover .project-card__tooltip,
+.project-card__avatar-item:focus-within .project-card__tooltip {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.project-card__avatar-item:first-child:hover .project-card__tooltip,
+.project-card__avatar-item:first-child:focus-within .project-card__tooltip {
+  transform: translateY(0);
 }
 
 .project-card__team-text {
@@ -301,10 +441,26 @@
   color: var(--color-muted);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .project-card,
+  .project-card:hover,
+  .project-card:focus-within {
+    transform: none;
+  }
+
+  .project-card__image,
+  .project-card__avatar,
+  .project-card__avatar-item,
+  .project-card__tooltip {
+    transition: none;
+  }
+}
+
 .project-card__actions {
   display: flex;
-  align-items: center;
-  gap: 16px;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 10px;
 }
 
 /* Tudo o que é clicável no rodapé fica ACIMA da camada do link esticado */
@@ -314,13 +470,438 @@
   z-index: 1;
 }
 
-.project-card__link {
-  font-size: 0.9rem;
+.project-card__action {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  flex: 1 1 124px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 18px;
+  font-size: 0.94rem;
   font-weight: 600;
-  color: var(--color-muted);
-  transition: color var(--transition);
+  line-height: 1.2;
+  white-space: nowrap;
+  border-radius: var(--radius);
+  transition:
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.32s ease,
+    border-color 0.32s ease,
+    color 0.25s ease,
+    box-shadow 0.35s ease;
 }
 
-.project-card__link:hover {
+.project-card__action-label {
+  position: relative;
+  z-index: 1;
+}
+
+.project-card__action:focus-visible {
+  outline: 2px solid var(--color-sky);
+  outline-offset: 2px;
+}
+
+.project-card__action:active {
+  transform: translateY(0) scale(0.97);
+  transition-duration: 0.12s;
+}
+
+/* ===== A1: Saiba mais — Onda Líquida + Seta em Revezamento ===== */
+.project-card__action--details {
+  overflow: hidden;
+  background: color-mix(in srgb, var(--card-accent) 10%, rgba(16, 40, 71, 0.72));
+  border-color: color-mix(in srgb, var(--card-accent) 38%, var(--color-border));
   color: var(--color-white);
+}
+
+/* Mantém apenas a onda líquida da Fase 1 sem sobrepor a cortina do .button--ghost */
+.project-card__action--details::before {
+  content: none;
+}
+
+.project-card__liquid {
+  position: absolute;
+  top: 102%;
+  left: -18%;
+  z-index: 0;
+  width: 136%;
+  height: 230%;
+  border-radius: 48% 48% 0 0;
+  pointer-events: none;
+  opacity: 0.75;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--card-accent) 46%, rgba(56, 189, 248, 0.32)) 0%,
+    color-mix(in srgb, var(--card-accent) 26%, rgba(16, 40, 71, 0.94)) 100%
+  );
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transform: translate3d(0, 0, 0);
+  transition:
+    transform 0.56s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.35s ease;
+  will-change: transform;
+}
+
+.project-card__arrow-track {
+  position: relative;
+  z-index: 1;
+  display: inline-grid;
+  place-items: center;
+  width: 1.15em;
+  height: 1.15em;
+  overflow: hidden;
+}
+
+.project-card__arrow-glyph {
+  grid-area: 1 / 1;
+  display: inline-block;
+  line-height: 1;
+  transition:
+    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s ease;
+  will-change: transform, opacity;
+}
+
+.project-card__arrow-glyph--primary {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.project-card__arrow-glyph--secondary {
+  opacity: 0;
+  color: var(--color-white);
+  transform: translate3d(-140%, 0, 0);
+}
+
+.project-card__action--details:focus-visible {
+  background: color-mix(in srgb, var(--card-accent) 14%, rgba(16, 40, 71, 0.8));
+  border-color: color-mix(in srgb, var(--card-accent) 82%, transparent);
+  box-shadow:
+    0 8px 24px color-mix(in srgb, var(--card-accent) 26%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transform: translateY(-2px);
+}
+
+.project-card__action--details:focus-visible .project-card__liquid {
+  opacity: 1;
+  transform: translate3d(0, -68%, 0);
+}
+
+.project-card__action--details:focus-visible .project-card__arrow-glyph--primary {
+  opacity: 0;
+  transform: translate3d(140%, 0, 0);
+}
+
+.project-card__action--details:focus-visible .project-card__arrow-glyph--secondary {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition-delay: 0.06s;
+}
+
+/* ===== B1: Código — Cantoneiras HUD + Ícone </> Vivo ===== */
+.project-card__link {
+  color: color-mix(in srgb, var(--color-white) 86%, var(--color-muted));
+  background: rgba(157, 178, 201, 0.055);
+  border: 1px solid color-mix(in srgb, var(--color-border) 90%, transparent);
+}
+
+/* Aura ciano suave interna que surge no hover */
+.project-card__link::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse 85% 95% at 50% 105%,
+    color-mix(in srgb, var(--color-sky) 22%, transparent),
+    transparent 74%
+  );
+  transition: opacity 0.35s ease;
+}
+
+.project-card__hud {
+  position: absolute;
+  z-index: 2;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+  opacity: 0.38;
+  border-color: color-mix(in srgb, var(--color-sky) 60%, transparent);
+  border-style: solid;
+  border-width: 0;
+  transition:
+    width 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s ease,
+    border-color 0.28s ease;
+}
+
+.project-card__hud--tl {
+  top: -1px;
+  left: -1px;
+  border-top-width: 2px;
+  border-left-width: 2px;
+  border-top-left-radius: var(--radius);
+}
+
+.project-card__hud--tr {
+  top: -1px;
+  right: -1px;
+  border-top-width: 2px;
+  border-right-width: 2px;
+  border-top-right-radius: var(--radius);
+}
+
+.project-card__hud--bl {
+  bottom: -1px;
+  left: -1px;
+  border-bottom-width: 2px;
+  border-left-width: 2px;
+  border-bottom-left-radius: var(--radius);
+}
+
+.project-card__hud--br {
+  bottom: -1px;
+  right: -1px;
+  border-bottom-width: 2px;
+  border-right-width: 2px;
+  border-bottom-right-radius: var(--radius);
+}
+
+.project-card__code-icon {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  overflow: visible;
+  transition: filter 0.32s ease;
+}
+
+.project-card__code-left,
+.project-card__code-right,
+.project-card__code-slash {
+  transition:
+    transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1),
+    stroke 0.28s ease;
+  will-change: transform;
+}
+
+.project-card__code-slash {
+  transform-origin: 12px 12px;
+}
+
+.project-card__link:focus-visible {
+  color: var(--color-white);
+  background: rgba(16, 40, 71, 0.62);
+  border-color: color-mix(in srgb, var(--color-sky) 36%, transparent);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--color-sky) 18%, transparent);
+  transform: translateY(-2px);
+}
+
+.project-card__link:focus-visible::before {
+  opacity: 1;
+}
+
+.project-card__link:focus-visible .project-card__hud {
+  width: 22px;
+  height: 16px;
+  opacity: 1;
+  border-color: var(--color-sky);
+}
+
+.project-card__link:focus-visible .project-card__code-icon {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--color-sky) 58%, transparent));
+}
+
+.project-card__link:focus-visible .project-card__code-left {
+  stroke: var(--color-sky);
+  transform: translateX(-2.2px);
+}
+
+.project-card__link:focus-visible .project-card__code-right {
+  stroke: var(--color-sky);
+  transform: translateX(2.2px);
+}
+
+.project-card__link:focus-visible .project-card__code-slash {
+  stroke: var(--color-teal);
+  transform: rotate(-10deg) scale(1.08);
+}
+
+@media (hover: hover) {
+  .project-card__action--details:hover {
+    background: color-mix(in srgb, var(--card-accent) 14%, rgba(16, 40, 71, 0.8));
+    border-color: color-mix(in srgb, var(--card-accent) 82%, transparent);
+    box-shadow:
+      0 8px 24px color-mix(in srgb, var(--card-accent) 26%, transparent),
+      inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    transform: translateY(-2px);
+  }
+
+  .project-card__action--details:hover .project-card__liquid {
+    opacity: 1;
+    transform: translate3d(0, -68%, 0);
+  }
+
+  .project-card__action--details:hover .project-card__arrow-glyph--primary {
+    opacity: 0;
+    transform: translate3d(140%, 0, 0);
+  }
+
+  .project-card__action--details:hover .project-card__arrow-glyph--secondary {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    transition-delay: 0.06s;
+  }
+
+  .project-card__link:hover {
+    color: var(--color-white);
+    background: rgba(16, 40, 71, 0.62);
+    border-color: color-mix(in srgb, var(--color-sky) 36%, transparent);
+    box-shadow: 0 8px 22px color-mix(in srgb, var(--color-sky) 18%, transparent);
+    transform: translateY(-2px);
+  }
+
+  .project-card__link:hover::before {
+    opacity: 1;
+  }
+
+  .project-card__link:hover .project-card__hud {
+    width: 22px;
+    height: 16px;
+    opacity: 1;
+    border-color: var(--color-sky);
+  }
+
+  .project-card__link:hover .project-card__code-icon {
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--color-sky) 58%, transparent));
+  }
+
+  .project-card__link:hover .project-card__code-left {
+    stroke: var(--color-sky);
+    transform: translateX(-2.2px);
+  }
+
+  .project-card__link:hover .project-card__code-right {
+    stroke: var(--color-sky);
+    transform: translateX(2.2px);
+  }
+
+  .project-card__link:hover .project-card__code-slash {
+    stroke: var(--color-teal);
+    transform: rotate(-10deg) scale(1.08);
+  }
+
+  .project-card__action:active {
+    transform: translateY(0) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-card__action,
+  .project-card__liquid,
+  .project-card__arrow-glyph,
+  .project-card__link::before,
+  .project-card__hud,
+  .project-card__code-icon,
+  .project-card__code-left,
+  .project-card__code-right,
+  .project-card__code-slash {
+    transition: none;
+  }
+
+  .project-card__action:hover,
+  .project-card__action:focus-visible,
+  .project-card__action:active,
+  .project-card__action--details:hover .project-card__arrow-glyph--primary,
+  .project-card__action--details:focus-visible .project-card__arrow-glyph--primary,
+  .project-card__link:hover .project-card__code-left,
+  .project-card__link:focus-visible .project-card__code-left,
+  .project-card__link:hover .project-card__code-right,
+  .project-card__link:focus-visible .project-card__code-right,
+  .project-card__link:hover .project-card__code-slash,
+  .project-card__link:focus-visible .project-card__code-slash {
+    transform: none;
+  }
+
+  .project-card__action--details:hover .project-card__arrow-glyph--primary,
+  .project-card__action--details:focus-visible .project-card__arrow-glyph--primary {
+    opacity: 1;
+  }
+
+  .project-card__action--details:hover .project-card__arrow-glyph--secondary,
+  .project-card__action--details:focus-visible .project-card__arrow-glyph--secondary {
+    opacity: 0;
+  }
+}
+
+/* ===== Card em Destaque (faixa editorial full-width com capa 16:10 intacta no PC) ===== */
+.project-card--featured {
+  border-color: color-mix(in srgb, var(--card-accent) 36%, var(--color-border));
+  background:
+    radial-gradient(
+      ellipse 55% 75% at 100% 0%,
+      color-mix(in srgb, var(--card-accent) 12%, transparent),
+      transparent 65%
+    ),
+    var(--color-surface);
+}
+
+@media (min-width: 900px) {
+  .project-card--featured {
+    display: grid;
+    grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  .project-card--featured::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 28px;
+    right: 28px;
+    height: 1px;
+    z-index: 2;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--card-accent) 75%, transparent),
+      transparent
+    );
+  }
+
+  .project-card--featured .project-card__cover {
+    aspect-ratio: 16 / 10;
+    width: 100%;
+    height: 100%;
+    border-bottom: none;
+    border-right: 1px solid color-mix(in srgb, var(--card-accent) 28%, var(--color-border));
+  }
+
+  .project-card--featured .project-card__image {
+    object-position: top center;
+  }
+
+  .project-card--featured .project-card__body {
+    padding: 30px 34px;
+    gap: 16px;
+  }
+
+  .project-card--featured .project-card__title {
+    font-size: clamp(1.75rem, 2.5vw, 2.15rem);
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+  }
+
+  .project-card--featured .project-card__description {
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    font-size: 1rem;
+    line-height: 1.65;
+  }
 }

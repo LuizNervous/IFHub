@@ -1,21 +1,204 @@
 .footer {
+  position: relative;
+  background:
+    radial-gradient(ellipse 60% 100% at 15% 0%, rgba(20, 184, 166, 0.06), transparent 70%),
+    var(--color-black);
   border-top: 1px solid var(--color-border);
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
-  padding: 16px 0;
-  font-size: 0.85rem;
+  font-size: 0.9rem;
   color: var(--color-muted);
 }
+
 .footer__container {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 0 24px;
+  padding: 40px 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.footer__colophon {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 32px;
+  flex-wrap: wrap;
+}
+
+.footer__brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 440px;
+}
+
+.footer__imprint {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--color-muted);
+}
+
+.footer__inline-link {
+  color: var(--color-white);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--color-teal) 50%, transparent);
+  text-underline-offset: 3px;
+  transition: color var(--transition), text-decoration-color var(--transition);
+}
+
+.footer__inline-link:hover,
+.footer__inline-link:focus-visible {
+  color: var(--color-teal);
+  text-decoration-color: var(--color-teal);
+}
+
+.footer__link--external {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.footer__link-ext {
+  font-size: 0.78em;
+  opacity: 0.75;
+  transition: transform var(--transition), opacity var(--transition);
+}
+
+.footer__link--external:hover .footer__link-ext,
+.footer__link--external:focus-visible .footer__link-ext {
+  opacity: 1;
+  transform: translate(2px, -2px);
+}
+
+.footer__nav {
+  align-self: center;
+}
+
+.footer__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.footer__link {
+  position: relative;
+  display: inline-block;
+  padding: 6px 0;
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: var(--color-muted);
+  transition: color var(--transition);
+}
+
+.footer__link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  height: 1px;
+  background: var(--color-teal);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--transition);
+}
+
+.footer__link:hover,
+.footer__link:focus-visible {
+  color: var(--color-white);
+}
+
+.footer__link:hover::after,
+.footer__link:focus-visible::after {
+  transform: scaleX(1);
+}
+
+.footer__bottom {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
+  gap: 12px 24px;
+  flex-wrap: wrap;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-border);
 }
-.footer__link {
-  transition: color var(--transition);
+
+.footer__meta {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.footer__sound {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-muted);
+  background: rgba(10, 26, 51, 0.45);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    color var(--transition),
+    border-color var(--transition),
+    background var(--transition),
+    box-shadow var(--transition),
+    transform 0.18s ease;
+}
+
+.footer__sound:hover,
+.footer__sound:focus-visible {
+  color: var(--color-white);
+  border-color: color-mix(in srgb, var(--color-teal) 55%, var(--color-border));
+}
+
+.footer__sound.is-on {
+  color: var(--color-teal);
+  border-color: color-mix(in srgb, var(--color-teal) 65%, transparent);
+  background: color-mix(in srgb, var(--color-teal) 12%, rgba(10, 26, 51, 0.65));
+  box-shadow: 0 0 14px color-mix(in srgb, var(--color-teal) 20%, transparent);
+}
+
+.footer__sound:active {
+  transform: scale(0.95);
+}
+
+.footer__note {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.96rem;
+  color: var(--color-muted);
+}
+
+.footer__copy {
+  margin: 0;
+  font-size: 0.82rem;
+  color: color-mix(in srgb, var(--color-muted) 80%, transparent);
+}
+
+@media (max-width: 640px) {
+  .footer__container {
+    padding: 32px 20px 24px;
+  }
+
+  .footer__nav {
+    align-self: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footer__link::after {
+    transition: none;
+  }
 }

@@ -1,0 +1,100 @@
+.not-found {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: calc(100vh - var(--header-height) - 180px);
+  padding: 72px 24px;
+  overflow: hidden;
+  background: var(--color-black);
+}
+
+.not-found__grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--color-border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-border) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 65% 60% at 50% 50%, #000 10%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse 65% 60% at 50% 50%, #000 10%, transparent 75%);
+}
+
+.not-found__card {
+  position: relative;
+  width: min(560px, 100%);
+  padding: 48px 36px;
+  text-align: center;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(20, 184, 166, 0.1), transparent 65%),
+    var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 22px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.not-found__code {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.04em;
+  margin: 0;
+  font-family: var(--font-serif);
+  font-optical-sizing: auto;
+  font-size: clamp(4.5rem, 14vw, 6.5rem);
+  font-style: italic;
+  font-weight: 600;
+  line-height: 0.92;
+  letter-spacing: -0.04em;
+  color: var(--color-teal);
+  text-shadow: 0 0 36px rgba(20, 184, 166, 0.25);
+  user-select: none;
+}
+
+.not-found__digit {
+  display: inline-block;
+  min-width: 0.62em;
+  cursor: default;
+  transition: color 0.2s ease, text-shadow 0.2s ease;
+}
+
+.not-found__digit:hover {
+  color: var(--color-sky);
+  text-shadow: 0 0 32px rgba(56, 189, 248, 0.5);
+}
+
+.not-found__kicker {
+  margin: 18px 0 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-sky);
+}
+
+.not-found__title {
+  margin: 0;
+  font-size: clamp(1.5rem, 3.6vw, 2rem);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.not-found__text {
+  max-width: 44ch;
+  margin: 14px auto 0;
+  font-size: 0.98rem;
+  color: var(--color-muted);
+}
+
+.not-found__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+@media (max-width: 520px) {
+  .not-found__card {
+    padding: 36px 22px;
+  }
+}

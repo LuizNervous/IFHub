@@ -7,7 +7,14 @@ const formatarTamanho = (bytes) =>
 // Área de upload do print da tela inicial. Aceita 3 jeitos de enviar:
 //   1) clicar (ou Enter/Espaço, pelo teclado);  2) arrastar e soltar;  3) colar com Ctrl+V.
 // É um componente "burro": o processamento da imagem acontece no hook (useProjetoForm).
-function ImagemUpload({ imagem, erro, processando, onSelecionar, onRemover }) {
+function ImagemUpload({
+  imagem,
+  erro,
+  processando,
+  onSelecionar,
+  onAlterarEnquadramento,
+  onRemover,
+}) {
   const inputRef = useRef(null);
   const [arrastando, setArrastando] = useState(false);
 
@@ -29,6 +36,8 @@ function ImagemUpload({ imagem, erro, processando, onSelecionar, onRemover }) {
       receber([item.getAsFile()]);
     }
   };
+
+  const enquadramentoAtual = imagem?.enquadramento || "topo";
 
   return (
     <div
@@ -61,19 +70,52 @@ function ImagemUpload({ imagem, erro, processando, onSelecionar, onRemover }) {
         <div className="image-preview">
           <div className="image-preview__frame">
             <img src={imagem.previewUrl} alt="Prévia do print enviado" />
+            <span className="image-preview__ratio" aria-hidden="true">
+              16:10 · 1280×800
+            </span>
           </div>
           <div className="image-preview__bar">
             <p className="image-preview__info">
               <span className="image-preview__name">{imagem.nome}</span>
               <span>1280×800 · {formatarTamanho(imagem.tamanho)}</span>
             </p>
-            <div className="image-preview__actions">
-              <Button variant="ghost" size="sm" disabled={processando} onClick={() => inputRef.current?.click()}>
-                Trocar
-              </Button>
-              <Button variant="ghost" size="sm" disabled={processando} onClick={onRemover}>
-                Remover
-              </Button>
+
+            <div className="image-preview__controls">
+              {imagem.temSobraVertical && onAlterarEnquadramento && (
+                <div
+                  className="image-preview__crop"
+                  role="group"
+                  aria-label="Enquadramento da capa"
+                >
+                  <button
+                    type="button"
+                    className={`image-preview__crop-btn ${enquadramentoAtual === "topo" ? "is-active" : ""}`}
+                    aria-pressed={enquadramentoAtual === "topo"}
+                    disabled={processando}
+                    onClick={() => onAlterarEnquadramento("topo")}
+                  >
+                    Topo
+                  </button>
+                  <button
+                    type="button"
+                    className={`image-preview__crop-btn ${enquadramentoAtual === "centro" ? "is-active" : ""}`}
+                    aria-pressed={enquadramentoAtual === "centro"}
+                    disabled={processando}
+                    onClick={() => onAlterarEnquadramento("centro")}
+                  >
+                    Centro
+                  </button>
+                </div>
+              )}
+
+              <div className="image-preview__actions">
+                <Button variant="ghost" size="sm" disabled={processando} onClick={() => inputRef.current?.click()}>
+                  Trocar
+                </Button>
+                <Button variant="ghost" size="sm" disabled={processando} onClick={onRemover}>
+                  Remover
+                </Button>
+              </div>
             </div>
           </div>
         </div>
@@ -96,7 +138,7 @@ function ImagemUpload({ imagem, erro, processando, onSelecionar, onRemover }) {
             {processando ? "Preparando a imagem…" : "Arraste o print aqui ou clique para escolher"}
           </span>
           <span className="dropzone__text">
-            {processando ? "Só um instante." : "Você também pode colar com Ctrl+V."}
+            {processando ? "Só um instante." : "Você também pode colar com Ctrl+V · recorte automático 16:10."}
           </span>
         </label>
       )}
@@ -108,8 +150,8 @@ function ImagemUpload({ imagem, erro, processando, onSelecionar, onRemover }) {
         </p>
       ) : (
         <p id="campo-imagem-dica" className="field__hint">
-          PNG, JPG ou WebP, até 12 MB. Usamos a parte de cima da tela, em proporção 16:10. Evite mostrar
-          e-mails, senhas ou dados pessoais.
+          PNG, JPG ou WebP, até 12 MB. A capa do card usa proporção 16:10 — evite mostrar e-mails,
+          senhas ou dados pessoais no print.
         </p>
       )}
     </div>

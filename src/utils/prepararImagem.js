@@ -36,10 +36,11 @@ const blobParaBase64 = (blob) =>
   });
 
 /**
- * Recebe o arquivo escolhido e devolve { base64, previewUrl, nome, tamanho }.
+ * Recebe o arquivo escolhido e devolve { base64, previewUrl, nome, tamanho, enquadramento, temSobraVertical }.
+ * `enquadramento` aceita "topo" (padrão, preserva cabeçalho do site) ou "centro".
  * Se algo estiver errado, LANÇA um Error cuja mensagem já é amigável para mostrar na tela.
  */
-export async function prepararImagem(arquivo) {
+export async function prepararImagem(arquivo, { enquadramento = "topo" } = {}) {
   if (!(arquivo instanceof Blob)) throw new Error("Escolha um arquivo de imagem.");
 
   if (!TIPOS_ACEITOS.includes(arquivo.type)) {
@@ -66,8 +67,8 @@ export async function prepararImagem(arquivo) {
     throw new Error(`A imagem é pequena demais. Use um print com pelo menos ${MIN_LARGURA}×${MIN_ALTURA} pixels.`);
   }
 
-  // "Cover": preenche todo o quadro 1280×800. A parte que sobra é cortada,
-  // sempre preservando o TOPO da imagem (onde fica o cabeçalho do site).
+  // "Cover": preenche todo o quadro 1280×800. Quando há sobra vertical,
+  // o usuário pode escolher preservar o topo (padrão) ou centralizar.
   const canvas = document.createElement("canvas");
   canvas.width = LARGURA;
   canvas.height = ALTURA;
@@ -80,7 +81,11 @@ export async function prepararImagem(arquivo) {
   const larguraUtil = LARGURA / escala;
   const alturaUtil = ALTURA / escala;
   const origemX = (larguraOriginal - larguraUtil) / 2;
-  ctx.drawImage(bitmap, origemX, 0, larguraUtil, alturaUtil, 0, 0, LARGURA, ALTURA);
+  const sobraVertical = Math.max(0, alturaOriginal - alturaUtil);
+  const modo = enquadramento === "centro" ? "centro" : "topo";
+  const origemY = modo === "centro" ? sobraVertical / 2 : 0;
+
+  ctx.drawImage(bitmap, origemX, origemY, larguraUtil, alturaUtil, 0, 0, LARGURA, ALTURA);
   bitmap.close();
 
   // Tenta a melhor qualidade; se o arquivo ainda ficar grande, vai reduzindo.
@@ -98,9 +103,12 @@ export async function prepararImagem(arquivo) {
   }
 
   return {
+    blob,
     base64: await blobParaBase64(blob),
     previewUrl: URL.createObjectURL(blob), // endereço local, só para mostrar a prévia
     nome: arquivo.name, // só para exibir na tela: NUNCA é enviado ao servidor
     tamanho: blob.size,
+    enquadramento: modo,
+    temSobraVertical: sobraVertical > 8,
   };
 }

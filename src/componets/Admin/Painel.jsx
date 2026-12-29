@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Logo from "../ui/Logo";
 import Button from "../ui/Button";
 import ModeracaoCard from "./ModeracaoCard";
+import EditarProjetoModal from "./EditarProjetoModal";
 import { usePainel } from "../../hooks/usePainel";
+import { useOpcoesProjeto } from "../../hooks/useOpcoesProjeto";
 
 // As três "gavetas" do painel. Cada uma é também um botão-aba com o contador.
 const ABAS = [
@@ -20,7 +22,35 @@ const VAZIO = {
 // Só é montado quando o AuthGuard confirma "admin": os dados nem são pedidos antes disso.
 function Painel({ usuario, onSair }) {
   const [aba, setAba] = useState("pendente");
-  const { projetos, carga, contagens, carregar, moderar } = usePainel(aba);
+  const [projetoEditando, setProjetoEditando] = useState(null);
+  const [avisoSucesso, setAvisoSucesso] = useState("");
+  const timerAvisoRef = useRef(null);
+
+  const { projetos, carga, contagens, carregar, moderar, editar, deletar } = usePainel(aba);
+  const opcoes = useOpcoesProjeto();
+
+  useEffect(
+    () => () => {
+      if (timerAvisoRef.current) clearTimeout(timerAvisoRef.current);
+    },
+    [],
+  );
+
+  const mostrarSucesso = (mensagem) => {
+    setAvisoSucesso(mensagem);
+    if (timerAvisoRef.current) clearTimeout(timerAvisoRef.current);
+    timerAvisoRef.current = setTimeout(() => setAvisoSucesso(""), 4500);
+  };
+
+  const handleSalvarEdicao = async (projetoId, payload, novaImagemBlob) => {
+    await editar(projetoId, payload, novaImagemBlob);
+    mostrarSucesso("Alterações do projeto salvas com sucesso.");
+  };
+
+  const handleDeletar = async (projetoId) => {
+    await deletar(projetoId);
+    mostrarSucesso("Projeto excluído permanentemente.");
+  };
 
   return (
     <div className="admin-panel">
@@ -40,10 +70,10 @@ function Painel({ usuario, onSair }) {
       <main className="admin-main">
         <div className="admin-main__inner">
           <div className="admin-head">
-            <p className="admin-head__eyebrow">Moderação</p>
+            <p className="admin-head__eyebrow">Moderação e gestão</p>
             <h1 className="admin-head__title">Projetos enviados</h1>
             <p className="admin-head__text">
-              Nada é publicado sem a sua aprovação. Confira o print, a descrição e os links antes de aprovar.
+              Revise novos envios, edite qualquer informação dos projetos ou exclua registros quando necessário.
             </p>
           </div>
 
@@ -66,6 +96,20 @@ function Painel({ usuario, onSair }) {
             ))}
           </div>
 
+          {avisoSucesso && (
+            <div className="admin-alert admin-alert--ok admin-toast" role="status" aria-live="polite">
+              <span>{avisoSucesso}</span>
+              <button
+                type="button"
+                className="admin-toast__close"
+                aria-label="Fechar aviso"
+                onClick={() => setAvisoSucesso("")}
+              >
+                ×
+              </button>
+            </div>
+          )}
+
           <section id="painel-lista" role="tabpanel" aria-labelledby={`aba-${aba}`} className="admin-lista">
             {aba === "pendente" && projetos.length > 0 && (
               <p className="admin-dica">
@@ -85,10 +129,27 @@ function Painel({ usuario, onSair }) {
             {carga === "ok" && projetos.length === 0 && <p className="admin-estado">{VAZIO[aba]}</p>}
 
             {carga === "ok" &&
-              projetos.map((p) => <ModeracaoCard key={p.id} projeto={p} onModerar={moderar} />)}
+              projetos.map((p) => (
+                <ModeracaoCard
+                  key={p.id}
+                  projeto={p}
+                  onModerar={moderar}
+                  onEditar={setProjetoEditando}
+                  onDeletar={handleDeletar}
+                />
+              ))}
           </section>
         </div>
       </main>
+
+      {projetoEditando && (
+        <EditarProjetoModal
+          projeto={projetoEditando}
+          opcoes={opcoes}
+          onSalvar={handleSalvarEdicao}
+          onClose={() => setProjetoEditando(null)}
+        />
+      )}
     </div>
   );
 }

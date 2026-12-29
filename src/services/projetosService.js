@@ -64,7 +64,7 @@ export async function listarTurmas() {
 }
 export async function obterEstatisticas() {
   const [projetos, turmas, tecnologias, integrantes] = await Promise.all([
-    supabase.from("projetos").select("*", { count: "exact", head: true }),
+    supabase.from("projetos").select("turmas ( nome )", { count: "exact" }),
     supabase.from("turmas").select("*", { count: "exact", head: true }),
     supabase.from("projeto_tecnologias").select("tecnologia_id"),
     supabase.from("integrantes").select("*", { count: "exact", head: true }),
@@ -73,12 +73,25 @@ export async function obterEstatisticas() {
   const erro = projetos.error || turmas.error || tecnologias.error || integrantes.error;
   if (erro) throw erro;
 
+  const contagemTurmas = new Map();
+  (projetos.data || []).forEach((row) => {
+    const nome = row.turmas?.nome;
+    if (nome) {
+      contagemTurmas.set(nome, (contagemTurmas.get(nome) || 0) + 1);
+    }
+  });
+
+  const porTurma = Array.from(contagemTurmas.entries())
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([turma, total]) => ({ turma, total }));
+
   return {
     projetos: projetos.count,
     turmas: turmas.count,
     // Set remove repetidos: conta tecnologias distintas em uso
     tecnologias: new Set(tecnologias.data.map((t) => t.tecnologia_id)).size,
     integrantes: integrantes.count,
+    porTurma,
   };
 }
 export async function listarTecnologias() {

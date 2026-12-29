@@ -10,23 +10,47 @@ const SKY = [56, 189, 248];
 const TEAL = [20, 184, 166];
 const GREEN = [52, 211, 153];
 
+// Paleta oficial das turmas para o Easter Egg (IIW24, IIW25, IIW26, IIW27 + IFHub Teal)
+const TURMA_PALETTE = [
+  [56, 189, 248],  // IIW24 - Sky
+  [74, 222, 128],  // IIW25 - Green
+  [168, 85, 247],  // IIW26 - Violet
+  [245, 158, 11],  // IIW27 - Amber
+  [20, 184, 166],  // IFHub - Teal
+];
+
 function mix(a, b, t) {
   return a.map((value, i) => Math.round(value + (b[i] - value) * t));
 }
 
-function colorFor(intensity) {
+function colorFor(intensity, row, col, rainbow) {
+  if (rainbow) {
+    const idx = (row + col) % TURMA_PALETTE.length;
+    const nextIdx = (idx + 1) % TURMA_PALETTE.length;
+    return mix(TURMA_PALETTE[idx], TURMA_PALETTE[nextIdx], intensity * 0.45);
+  }
+
   return intensity > 0.5
     ? mix(TEAL, SKY, (intensity - 0.5) * 2)
     : mix(GREEN, TEAL, intensity * 2);
 }
 
-function GridGlow() {
+function GridGlow({ celebrationTick = 0, rainbowMode = false }) {
   const canvasRef = useRef(null);
+  const rainbowRef = useRef(rainbowMode);
+  const celebrateFnRef = useRef(null);
+
+  useEffect(() => {
+    rainbowRef.current = rainbowMode;
+  }, [rainbowMode]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const area = canvas?.parentElement;
     if (!canvas || !area) return;
+
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (motionQuery.matches) return;
 
     const ctx = canvas.getContext("2d");
 
@@ -37,16 +61,18 @@ function GridGlow() {
     let intensity = new Float32Array(0);
     let frameId = null;
     let ripples = [];
+    let pendingTimeouts = [];
 
     const draw = () => {
       ctx.clearRect(0, 0, width, height);
+      const isRainbow = rainbowRef.current;
 
       for (let row = 0; row < rows; row++) {
         for (let col = 0; col < cols; col++) {
           const value = intensity[row * cols + col];
           if (value <= 0) continue;
 
-          const [r, g, b] = colorFor(value);
+          const [r, g, b] = colorFor(value, row, col, isRainbow);
           const x = col * CELL;
           const y = row * CELL;
 
@@ -62,10 +88,10 @@ function GridGlow() {
     const tick = () => {
       let alive = false;
 
-      // 1. Ondas de choque em expansão (clique ou abertura)
+      // 1. Ondas de choque em expansão (clique, abertura ou Easter Egg)
       for (let r = ripples.length - 1; r >= 0; r--) {
         const ripple = ripples[r];
-        ripple.radius += 10;
+        ripple.radius += ripple.speed ?? 10;
         const bandWidth = CELL * 1.4;
 
         const firstCol = Math.max(0, Math.floor((ripple.x - ripple.radius - bandWidth) / CELL));
@@ -139,7 +165,26 @@ function GridGlow() {
       }
     };
 
+    celebrateFnRef.current = () => {
+      if (width <= 0 || height <= 0) return;
+      const maxR = Math.max(width, height) * 0.72;
+      const bursts = [
+        { delay: 0, x: width * 0.5, y: height * 0.5, speed: 12 },
+        { delay: 180, x: width * 0.25, y: height * 0.35, speed: 11 },
+        { delay: 340, x: width * 0.75, y: height * 0.65, speed: 11 },
+      ];
+
+      bursts.forEach(({ delay, x, y, speed }) => {
+        const id = window.setTimeout(() => {
+          ripples.push({ x, y, radius: 0, maxRadius: maxR, speed });
+          startLoop();
+        }, delay);
+        pendingTimeouts.push(id);
+      });
+    };
+
     const handlePointerMove = (event) => {
+      if (event.pointerType === "touch") return;
       const rect = area.getBoundingClientRect();
       lightUp(event.clientX - rect.left, event.clientY - rect.top);
       startLoop();
@@ -177,7 +222,7 @@ function GridGlow() {
       intensity = new Float32Array(cols * rows);
       draw();
 
-      // Dispara uma onda automática no centro ao abrir a página!
+      // Dispara uma onda automática no centro ao abrir a página
       if (!initialPulseDone && width > 0) {
         initialPulseDone = true;
         ripples.push({
@@ -197,12 +242,21 @@ function GridGlow() {
     area.addEventListener("pointerdown", handlePointerDown);
 
     return () => {
+      celebrateFnRef.current = null;
+      pendingTimeouts.forEach((id) => clearTimeout(id));
+      pendingTimeouts = [];
       observer.disconnect();
       area.removeEventListener("pointermove", handlePointerMove);
       area.removeEventListener("pointerdown", handlePointerDown);
       if (frameId !== null) cancelAnimationFrame(frameId);
     };
   }, []);
+
+  useEffect(() => {
+    if (celebrationTick > 0) {
+      celebrateFnRef.current?.();
+    }
+  }, [celebrationTick]);
 
   return <canvas ref={canvasRef} className="grid-glow" aria-hidden="true" />;
 }

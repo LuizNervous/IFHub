@@ -9,10 +9,11 @@ import { LIMITES } from "../../utils/validateProjeto";
 
 // O formulário em si. Ele NÃO guarda estado: recebe tudo pronto do hook (prop `form`)
 // e das listas de opções (prop `opcoes`). Só desenha e liga os eventos.
-function ProjetoForm({ form, opcoes }) {
+function ProjetoForm({ form, opcoes, activeSection = null, onFocusSection }) {
   const {
-    valores, erros, status, erroGeral, processandoImagem,
-    setCampo, validarAoSair, toggleTecnologia, selecionarImagem, removerImagem,
+    valores, erros, status, erroGeral, processandoImagem, temRascunho,
+    setCampo, validarAoSair, toggleTecnologia,
+    selecionarImagem, alterarEnquadramentoImagem, removerImagem,
     adicionarIntegrante, removerIntegrante, alterarIntegrante,
     adicionarDestaque, removerDestaque, alterarDestaque,
     enviar,
@@ -40,7 +41,14 @@ function ProjetoForm({ form, opcoes }) {
         </p>
       )}
 
-      <FormSection number={1} title="Sobre o projeto" description="O básico: como ele se chama e o que faz.">
+      <FormSection
+        number={1}
+        sectionKey="basico"
+        isActive={activeSection === "basico"}
+        onFocusSection={onFocusSection}
+        title="Sobre o projeto"
+        description="O básico: como ele se chama e o que faz."
+      >
         <div className="form-grid">
           <div className="form-grid__full">
             <FormField
@@ -99,6 +107,9 @@ function ProjetoForm({ form, opcoes }) {
 
       <FormSection
         number={2}
+        sectionKey="links"
+        isActive={activeSection === "links"}
+        onFocusSection={onFocusSection}
         title="Onde ele está"
         description="Informe o link do site no ar, o do código, ou os dois."
       >
@@ -128,6 +139,9 @@ function ProjetoForm({ form, opcoes }) {
 
       <FormSection
         number={3}
+        sectionKey="imagem"
+        isActive={activeSection === "imagem"}
+        onFocusSection={onFocusSection}
         title="Print da tela inicial"
         description="Uma captura da página inicial do seu projeto. Ela vira a capa do seu card no IFHub."
       >
@@ -136,11 +150,19 @@ function ProjetoForm({ form, opcoes }) {
           erro={erros.imagem}
           processando={processandoImagem}
           onSelecionar={selecionarImagem}
+          onAlterarEnquadramento={alterarEnquadramentoImagem}
           onRemover={removerImagem}
         />
       </FormSection>
 
-      <FormSection number={4} title="Tecnologias" description="O que foi usado para construir o projeto.">
+      <FormSection
+        number={4}
+        sectionKey="tecnologias"
+        isActive={activeSection === "tecnologias"}
+        onFocusSection={onFocusSection}
+        title="Tecnologias"
+        description="O que foi usado para construir o projeto."
+      >
         <TecnologiasPicker
           opcoes={opcoes.tecnologias}
           selecionadas={valores.tecnologias}
@@ -150,7 +172,14 @@ function ProjetoForm({ form, opcoes }) {
         />
       </FormSection>
 
-      <FormSection number={5} title="A equipe" description="Quem participou do projeto.">
+      <FormSection
+        number={5}
+        sectionKey="equipe"
+        isActive={activeSection === "equipe"}
+        onFocusSection={onFocusSection}
+        title="A equipe"
+        description="Quem participou do projeto."
+      >
         <MembrosFieldset
           membros={valores.integrantes}
           erros={erros}
@@ -163,6 +192,9 @@ function ProjetoForm({ form, opcoes }) {
 
       <FormSection
         number={6}
+        sectionKey="destaques"
+        isActive={activeSection === "destaques"}
+        onFocusSection={onFocusSection}
         title="Destaques"
         description="Conquistas e diferenciais. Esta etapa é opcional, mas deixa o projeto mais interessante."
       >
@@ -178,6 +210,9 @@ function ProjetoForm({ form, opcoes }) {
 
       <FormSection
         number={7}
+        sectionKey="contato"
+        isActive={activeSection === "contato"}
+        onFocusSection={onFocusSection}
         title="Seu contato"
         description="Usamos este e-mail apenas para falar com você sobre o envio. Ele nunca aparece no site."
       >
@@ -228,6 +263,11 @@ function ProjetoForm({ form, opcoes }) {
         <p className="project-form__note">
           Seu projeto <strong>não é publicado na hora</strong>: um administrador revisa cada envio antes
           de ele aparecer no site.
+          {temRascunho && (
+            <span className="project-form__autosave">
+              Rascunho salvo automaticamente neste navegador.
+            </span>
+          )}
         </p>
       </div>
     </form>

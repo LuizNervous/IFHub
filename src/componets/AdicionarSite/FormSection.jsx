@@ -1,8 +1,22 @@
 // Uma "etapa" visual do formulário: número + título + descrição + o conteúdo (children).
-// Não sabe nada sobre os campos: só desenha a moldura.
-function FormSection({ number, title, description, children }) {
+// Não sabe nada sobre os campos: só desenha a moldura e notifica quando recebe foco.
+function FormSection({
+  number,
+  title,
+  description,
+  sectionKey,
+  isActive = false,
+  onFocusSection,
+  children,
+}) {
   return (
-    <section className="form-section" aria-labelledby={`secao-${number}`}>
+    <section
+      className={`form-section ${isActive ? "is-focused" : ""}`}
+      aria-labelledby={`secao-${number}`}
+      onFocusCapture={() => {
+        if (sectionKey) onFocusSection?.(sectionKey);
+      }}
+    >
       <header className="form-section__header">
         <span className="form-section__number" aria-hidden="true">
           {number}

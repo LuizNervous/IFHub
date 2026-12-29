@@ -109,6 +109,8 @@ function TecnologiasPicker({ opcoes, selecionadas, onToggle, erro, carregando })
               <path d="m21 21-4.3-4.3" />
             </svg>
             <input
+              id="campo-busca-tecnologia"
+              name="busca_tecnologia"
               type="search"
               className="tech-picker__input"
               value={busca}

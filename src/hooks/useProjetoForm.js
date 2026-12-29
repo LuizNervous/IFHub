@@ -3,12 +3,14 @@ import { enviarProjeto } from "../services/api";
 import { prepararImagem } from "../utils/prepararImagem";
 import { LIMITES, MSG_PRECISA_LINK, montarPayload, validarProjeto } from "../utils/validateProjeto";
 
+const DRAFT_STORAGE_KEY = "ifhub_rascunho_projeto_v1";
+
 // Cada linha de uma lista dinâmica precisa de um id ESTÁVEL para o React usar como `key`.
 // (Usar o índice como key bagunça os campos quando removemos uma linha do meio.)
 let proximoId = 1;
 const novoId = () => proximoId++;
-const novoIntegrante = () => ({ id: novoId(), nome: "", funcao: "" });
-const novoDestaque = () => ({ id: novoId(), texto: "" });
+const novoIntegrante = (nome = "", funcao = "") => ({ id: novoId(), nome, funcao });
+const novoDestaque = (texto = "") => ({ id: novoId(), texto });
 
 function valoresIniciais() {
   return {
@@ -21,10 +23,107 @@ function valoresIniciais() {
     tecnologias: [],
     integrantes: [novoIntegrante()],
     destaques: [],
-    imagem: null, // { base64, previewUrl, nome, tamanho } depois de preparada
+    imagem: null, // { base64, previewUrl, nome, tamanho, enquadramento, temSobraVertical }
     email_contato: "",
     hp: "", // "honeypot": campo-isca escondido. Humanos nunca preenchem.
   };
+}
+
+function temConteudoRascunho(v) {
+  if (!v) return false;
+  return Boolean(
+    v.titulo?.trim() ||
+      v.descricao?.trim() ||
+      v.turma?.trim() ||
+      v.orientador?.trim() ||
+      v.site_url?.trim() ||
+      v.repo_url?.trim() ||
+      v.email_contato?.trim() ||
+      (v.tecnologias?.length ?? 0) > 0 ||
+      (v.integrantes || []).some((m) => m.nome?.trim() || m.funcao?.trim()) ||
+      (v.destaques || []).some((d) => d.texto?.trim()),
+  );
+}
+
+function lerRascunhoSalvo() {
+  try {
+    const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return null;
+
+    const integrantesSalvos = Array.isArray(parsed.integrantes)
+      ? parsed.integrantes
+          .slice(0, LIMITES.integrantes.max)
+          .map((m) =>
+            novoIntegrante(
+              typeof m?.nome === "string" ? m.nome : "",
+              typeof m?.funcao === "string" ? m.funcao : "",
+            ),
+          )
+      : [];
+
+    const destaquesSalvos = Array.isArray(parsed.destaques)
+      ? parsed.destaques
+          .slice(0, LIMITES.destaques.max)
+          .map((d) => novoDestaque(typeof d?.texto === "string" ? d.texto : ""))
+      : [];
+
+    const restaurado = {
+      ...valoresIniciais(),
+      titulo: typeof parsed.titulo === "string" ? parsed.titulo : "",
+      descricao: typeof parsed.descricao === "string" ? parsed.descricao : "",
+      turma: typeof parsed.turma === "string" ? parsed.turma : "",
+      orientador: typeof parsed.orientador === "string" ? parsed.orientador : "",
+      site_url: typeof parsed.site_url === "string" ? parsed.site_url : "",
+      repo_url: typeof parsed.repo_url === "string" ? parsed.repo_url : "",
+      email_contato: typeof parsed.email_contato === "string" ? parsed.email_contato : "",
+      tecnologias: Array.isArray(parsed.tecnologias)
+        ? parsed.tecnologias.filter((t) => typeof t === "string").slice(0, LIMITES.tecnologias.max)
+        : [],
+      integrantes: integrantesSalvos.length > 0 ? integrantesSalvos : [novoIntegrante()],
+      destaques: destaquesSalvos,
+    };
+
+    if (!temConteudoRascunho(restaurado)) return null;
+    return restaurado;
+  } catch {
+    return null;
+  }
+}
+
+function gravarRascunho(valores) {
+  try {
+    if (!temConteudoRascunho(valores)) {
+      localStorage.removeItem(DRAFT_STORAGE_KEY);
+      return;
+    }
+
+    const dados = {
+      titulo: valores.titulo,
+      descricao: valores.descricao,
+      turma: valores.turma,
+      orientador: valores.orientador,
+      site_url: valores.site_url,
+      repo_url: valores.repo_url,
+      email_contato: valores.email_contato,
+      tecnologias: valores.tecnologias,
+      integrantes: valores.integrantes.map((m) => ({ nome: m.nome, funcao: m.funcao })),
+      destaques: valores.destaques.map((d) => ({ texto: d.texto })),
+      salvoEm: Date.now(),
+    };
+    localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(dados));
+  } catch {
+    // storage desabilitado ou cheio: segue funcionando normalmente sem persistência
+  }
+}
+
+function removerRascunhoSalvo() {
+  try {
+    localStorage.removeItem(DRAFT_STORAGE_KEY);
+  } catch {
+    // ignora
+  }
 }
 
 // Depois que os erros aparecem, leva o foco (e o leitor de tela) ao primeiro campo com problema.
@@ -35,12 +134,27 @@ function focarPrimeiroErro() {
 }
 
 export function useProjetoForm() {
-  const [valores, setValores] = useState(valoresIniciais);
+  const estadoInicialRef = useRef(null);
+  if (estadoInicialRef.current === null) {
+    const rascunho = lerRascunhoSalvo();
+    estadoInicialRef.current = {
+      valores: rascunho || valoresIniciais(),
+      restaurado: Boolean(rascunho),
+    };
+  }
+
+  const [valores, setValores] = useState(() => estadoInicialRef.current.valores);
+  const [rascunhoRestaurado, setRascunhoRestaurado] = useState(
+    () => estadoInicialRef.current.restaurado,
+  );
   const [erros, setErros] = useState({});
   const [status, setStatus] = useState("preenchendo"); // "preenchendo" | "enviando" | "enviado"
   const [erroGeral, setErroGeral] = useState("");
   const [abertoEm] = useState(() => Date.now()); // para o anti-robô medir o tempo de preenchimento
   const [processandoImagem, setProcessandoImagem] = useState(false);
+
+  // Guarda o arquivo original em memória para permitir alternar recorte Topo/Centro sem reenviar.
+  const arquivoImagemRef = useRef(null);
 
   // A prévia da imagem é um "blob:" que ocupa memória. Guardamos o endereço mais recente
   // para liberá-lo quando o usuário sair da página.
@@ -54,6 +168,17 @@ export function useProjetoForm() {
     },
     [],
   );
+
+  // Auto-save silencioso do rascunho (campos de texto e listas) enquanto o aluno preenche.
+  useEffect(() => {
+    if (status !== "preenchendo") return;
+    const timer = setTimeout(() => {
+      gravarRascunho(valores);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [valores, status]);
+
+  const temRascunho = temConteudoRascunho(valores);
 
   // ---------- erros ----------
   const limparErro = (chave) =>
@@ -103,12 +228,13 @@ export function useProjetoForm() {
   };
 
   // ---------- imagem ----------
-  const selecionarImagem = async (arquivo) => {
+  const selecionarImagem = async (arquivo, enquadramento = "topo") => {
     if (processandoImagem) return;
     setProcessandoImagem(true);
     limparErro("imagem");
     try {
-      const preparada = await prepararImagem(arquivo);
+      const preparada = await prepararImagem(arquivo, { enquadramento });
+      arquivoImagemRef.current = arquivo;
       if (valores.imagem?.previewUrl) URL.revokeObjectURL(valores.imagem.previewUrl);
       setValores((anterior) => ({ ...anterior, imagem: preparada }));
     } catch (erro) {
@@ -119,7 +245,14 @@ export function useProjetoForm() {
     }
   };
 
+  const alterarEnquadramentoImagem = async (enquadramento) => {
+    const arquivo = arquivoImagemRef.current;
+    if (!arquivo || processandoImagem || valores.imagem?.enquadramento === enquadramento) return;
+    await selecionarImagem(arquivo, enquadramento);
+  };
+
   const removerImagem = () => {
+    arquivoImagemRef.current = null;
     if (valores.imagem?.previewUrl) URL.revokeObjectURL(valores.imagem.previewUrl);
     setValores((anterior) => ({ ...anterior, imagem: null }));
   };
@@ -204,6 +337,8 @@ export function useProjetoForm() {
     });
 
     if (resultado.ok) {
+      removerRascunhoSalvo();
+      setRascunhoRestaurado(false);
       setStatus("enviado");
       return;
     }
@@ -215,9 +350,14 @@ export function useProjetoForm() {
     if (Object.keys(resultado.erros).length > 0) focarPrimeiroErro();
   };
 
+  const dispensarAvisoRascunho = () => setRascunhoRestaurado(false);
+
   const reiniciar = () => {
+    removerRascunhoSalvo();
+    arquivoImagemRef.current = null;
     if (valores.imagem?.previewUrl) URL.revokeObjectURL(valores.imagem.previewUrl);
     setValores(valoresIniciais());
+    setRascunhoRestaurado(false);
     setErros({});
     setErroGeral("");
     setStatus("preenchendo");
@@ -229,10 +369,14 @@ export function useProjetoForm() {
     status,
     erroGeral,
     processandoImagem,
+    temRascunho,
+    rascunhoRestaurado,
+    dispensarAvisoRascunho,
     setCampo,
     validarAoSair,
     toggleTecnologia,
     selecionarImagem,
+    alterarEnquadramentoImagem,
     removerImagem,
     adicionarIntegrante,
     removerIntegrante,

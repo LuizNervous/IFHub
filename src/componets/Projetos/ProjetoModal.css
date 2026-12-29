@@ -1,6 +1,189 @@
+/* ===================================================
+   OVERLAY ACESSÍVEL COM SHARED-ELEMENT (MOTION) E SETAS EXTERNAS
+   =================================================== */
+.modal-shell {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 20px;
+  color: var(--color-white);
+  background: transparent;
+  border: none;
+  overflow: hidden;
+  outline: none;
+}
+
+/* O fundo escurecido atrás da janela */
+.modal-shell__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: rgba(5, 8, 13, 0.8);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+/* Trava a rolagem da página enquanto o modal está aberto */
+body:has(.modal-shell) {
+  overflow: hidden;
+}
+
+.modal-shell__stage {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  width: 100%;
+  max-width: 960px;
+  height: 100%;
+  perspective: 1400px;
+}
+
+.modal-frame {
+  width: 100%;
+  border-radius: 20px;
+}
+
+.modal-shell__center {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: min(720px, 100%);
+  max-height: 100%;
+  min-width: 0;
+}
+
+/* ===== Setas externas flutuantes (PC >= 900px) ===== */
+.modal-side-nav {
+  position: relative;
+  z-index: 10;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  color: var(--color-white);
+  background: rgba(10, 26, 51, 0.72);
+  border: 1px solid color-mix(in srgb, var(--color-muted) 28%, transparent);
+  border-radius: 50%;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  cursor: pointer;
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color var(--transition),
+    background var(--transition),
+    box-shadow var(--transition),
+    color var(--transition);
+}
+
+.modal-side-nav--prev:hover,
+.modal-side-nav--prev:focus-visible {
+  transform: translateX(-4px) scale(1.06);
+  border-color: var(--color-sky);
+  background: rgba(16, 40, 71, 0.92);
+  box-shadow: 0 0 26px rgba(56, 189, 248, 0.25);
+}
+
+.modal-side-nav--next:hover,
+.modal-side-nav--next:focus-visible {
+  transform: translateX(4px) scale(1.06);
+  border-color: var(--color-sky);
+  background: rgba(16, 40, 71, 0.92);
+  box-shadow: 0 0 26px rgba(56, 189, 248, 0.25);
+}
+
+.modal-side-nav:active {
+  transform: scale(0.94);
+  transition-duration: 0.12s;
+}
+
+/* Quando o usuário arrasta o card além do ponto de troca, a seta acende */
+.modal-side-nav.is-armed {
+  color: var(--color-black);
+  background: var(--color-teal);
+  border-color: var(--color-teal);
+  transform: scale(1.16);
+  box-shadow: 0 0 32px rgba(20, 184, 166, 0.55);
+}
+
+/* Rótulo flutuante com o nome do projeto vizinho ao passar o mouse ou arrastar */
+.modal-side-nav__hint {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  width: max-content;
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 5px 11px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--color-white);
+  background: rgba(5, 12, 24, 0.92);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 6px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.modal-side-nav:hover .modal-side-nav__hint,
+.modal-side-nav:focus-visible .modal-side-nav__hint,
+.modal-side-nav.is-armed .modal-side-nav__hint {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Legenda discreta fora do card (PC) */
+.modal-shell__caption {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 14px;
+  font-size: 0.8rem;
+  color: var(--color-muted);
+  background: rgba(5, 8, 13, 0.55);
+  border: 1px solid rgba(157, 178, 201, 0.14);
+  border-radius: 999px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.modal-shell__count {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-white);
+}
+
+/* ===================================================
+   O CARD DO MODAL (ARRASTÁVEL E ANIMADO)
+   =================================================== */
 .modal {
-  width: min(720px, calc(100% - 32px));
-  max-height: calc(100vh - 48px);
+  --drag-x: 0px;
+  --drag-rot: 0deg;
+  --drag-scale: 1;
+  --drag-opacity: 1;
+
+  width: 100%;
+  max-height: calc(100dvh - 86px);
   padding: 0;
   overflow-y: auto;
   scrollbar-gutter: stable;
@@ -8,28 +191,94 @@
   background: var(--color-navy);
   border: 1px solid var(--color-border);
   border-radius: 20px;
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.65);
+  transform: translate3d(var(--drag-x), 0, 0) rotate(var(--drag-rot)) scale(var(--drag-scale));
+  opacity: var(--drag-opacity);
+  transform-origin: center 65%;
+  will-change: transform, opacity;
+  animation: modal-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
-.modal[open] {
-  animation: modal-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+/* Quando o modal abre via transição compartilhada do card (Motion layoutId), evita dupla animação */
+.modal--shared {
+  animation: none;
 }
 
-/* O fundo escurecido atrás da janela */
-.modal::backdrop {
-  background: rgba(5, 8, 13, 0.78);
-  backdrop-filter: blur(4px);
-  animation: backdrop-fade 0.3s ease forwards;
+.modal--draggable {
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
-@keyframes backdrop-fade {
-  from { opacity: 0; }
-  to { opacity: 1; }
+/* Entrada deslizando continuamente no sentido do movimento (backwards evita travar transform após terminar) */
+.modal.is-entering-next {
+  animation: modal-enter-from-left 0.36s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
-/* Trava a rolagem da página enquanto o modal está aberto */
-body:has(.modal[open]) {
-  overflow: hidden;
+.modal.is-entering-prev {
+  animation: modal-enter-from-right 0.36s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes modal-enter-from-left {
+  from {
+    opacity: 0;
+    transform: translate3d(-170px, 10px, 0) rotate(-3.8deg) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+}
+
+@keyframes modal-enter-from-right {
+  from {
+    opacity: 0;
+    transform: translate3d(170px, 10px, 0) rotate(3.8deg) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+}
+
+/* Estados interativos sempre vêm DEPOIS das animações de entrada para nunca serem sobrescritos */
+.modal.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+  -webkit-user-select: none;
+  animation: none;
+  transition: none;
+  border-color: color-mix(in srgb, var(--color-sky) 45%, var(--color-border));
+}
+
+/* Volta com efeito elástico quando o arraste não passa do limiar */
+.modal.is-snapping {
+  animation: none;
+  transition:
+    transform 0.36s cubic-bezier(0.22, 1.28, 0.36, 1),
+    opacity 0.24s ease;
+}
+
+/* Saída jogada no mesmo sentido em que foi puxada (direita = próximo, esquerda = anterior) */
+.modal.is-exiting-next {
+  animation: none;
+  pointer-events: none;
+  transform: translate3d(290px, 14px, 0) rotate(6.5deg) scale(0.93);
+  opacity: 0;
+  transition:
+    transform 0.17s cubic-bezier(0.4, 0, 1, 1),
+    opacity 0.16s ease-in;
+}
+
+.modal.is-exiting-prev {
+  animation: none;
+  pointer-events: none;
+  transform: translate3d(-290px, 14px, 0) rotate(-6.5deg) scale(0.93);
+  opacity: 0;
+  transition:
+    transform 0.17s cubic-bezier(0.4, 0, 1, 1),
+    opacity 0.16s ease-in;
 }
 
 .modal__content {
@@ -42,26 +291,61 @@ body:has(.modal[open]) {
 
 .modal__close {
   position: absolute;
+  isolation: isolate;
+  overflow: hidden;
   z-index: 2;
   top: 16px;
   right: 16px;
-  width: 38px;
-  height: 38px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
   font-size: 1.4rem;
   line-height: 1;
   color: var(--color-white);
-  background: rgba(5, 8, 13, 0.6);
+  background: rgba(5, 8, 13, 0.65);
   border: 1px solid var(--color-border);
   border-radius: 50%;
   cursor: pointer;
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
-  transition: border-color var(--transition), transform 0.25s ease;
+  transition:
+    border-color 0.28s ease,
+    box-shadow 0.3s ease,
+    transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.modal__close:hover {
+.modal__close::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--color-sky) 28%, transparent) 0%,
+    transparent 72%
+  );
+  transform: scale(0);
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.modal__close:focus-visible {
+  outline: 2px solid var(--color-sky);
+  outline-offset: 2px;
   border-color: var(--color-sky);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--color-sky) 30%, transparent);
   transform: rotate(90deg) scale(1.08);
+}
+
+.modal__close:focus-visible::before {
+  transform: scale(1);
+}
+
+.modal__close:active {
+  transform: rotate(90deg) scale(0.92);
+  transition-duration: 0.12s;
 }
 
 .modal__meta {
@@ -103,9 +387,9 @@ body:has(.modal[open]) {
 /* ===== Animação em Cascata (Integrantes, Destaques e Tags) ===== */
 .modal__stagger-item {
   opacity: 0;
-  transform: translateY(14px);
-  animation: modal-cascade 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  animation-delay: calc(0.1s + var(--stagger-index, 0) * 65ms);
+  transform: translateY(12px);
+  animation: modal-cascade 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: calc(0.08s + var(--stagger-index, 0) * 55ms);
 }
 
 @keyframes modal-cascade {
@@ -223,6 +507,7 @@ body:has(.modal[open]) {
   height: calc(100% + 48px);
   object-fit: cover;
   filter: blur(28px) saturate(1.3) brightness(0.6);
+  pointer-events: none;
 }
 
 /* Cópia nítida e INTEIRA por cima */
@@ -231,20 +516,260 @@ body:has(.modal[open]) {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  pointer-events: none;
 }
 
-/* ===== Curtir no rodapé do modal ===== */
+/* ===== Curtir e compartilhar no rodapé do modal ===== */
+.modal__share {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 136px;
+  min-height: 44px;
+  padding: 10px 18px;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--color-muted);
+  background: rgba(157, 178, 201, 0.04);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.25s ease,
+    border-color 0.28s ease,
+    background 0.28s ease,
+    box-shadow 0.32s ease;
+}
+
+/* Anel luminoso de confirmação que expande ao copiar link */
+.modal__share::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  border-radius: inherit;
+  border: 2px solid var(--color-green);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.modal__share:focus-visible {
+  outline: 2px solid var(--color-sky);
+  outline-offset: 2px;
+  color: var(--color-white);
+  border-color: color-mix(in srgb, var(--color-sky) 75%, transparent);
+  background: rgba(56, 189, 248, 0.1);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--color-sky) 18%, transparent);
+  transform: translateY(-2px);
+}
+
+.modal__share:active {
+  transform: scale(0.96);
+  transition-duration: 0.12s;
+}
+
+.modal__share.is-copied {
+  color: var(--color-green);
+  border-color: color-mix(in srgb, var(--color-green) 68%, transparent);
+  background: color-mix(in srgb, var(--color-green) 14%, transparent);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--color-green) 24%, transparent);
+}
+
+.modal__share.is-copied::after {
+  animation: share-pulse-ring 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.modal__share.is-copied svg {
+  animation: share-check-pop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes share-pulse-ring {
+  0% {
+    opacity: 0.85;
+    transform: scale(0.98);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.22, 1.48);
+  }
+}
+
+@keyframes share-check-pop {
+  0% {
+    transform: scale(0.5) rotate(-18deg);
+  }
+  60% {
+    transform: scale(1.22) rotate(6deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@media (hover: hover) {
+  .modal__close:hover {
+    border-color: var(--color-sky);
+    box-shadow: 0 0 18px color-mix(in srgb, var(--color-sky) 30%, transparent);
+    transform: rotate(90deg) scale(1.08);
+  }
+
+  .modal__close:hover::before {
+    transform: scale(1);
+  }
+
+  .modal__close:active {
+    transform: rotate(90deg) scale(0.92);
+  }
+
+  .modal__share:hover {
+    color: var(--color-white);
+    border-color: color-mix(in srgb, var(--color-sky) 75%, transparent);
+    background: rgba(56, 189, 248, 0.1);
+    box-shadow: 0 6px 20px color-mix(in srgb, var(--color-sky) 18%, transparent);
+    transform: translateY(-2px);
+  }
+
+  .modal__share.is-copied:hover {
+    color: var(--color-green);
+    border-color: var(--color-green);
+    background: color-mix(in srgb, var(--color-green) 18%, transparent);
+    box-shadow: 0 6px 22px color-mix(in srgb, var(--color-green) 28%, transparent);
+  }
+
+  .modal__share:active {
+    transform: scale(0.96);
+  }
+}
+
 .modal__like {
   margin-left: auto;
+}
+
+/* ===== Navegação compacta apenas para telas menores (< 900px) ===== */
+.modal__mobile-pager {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .modal-shell {
+    padding: 14px;
+  }
+
+  .modal-side-nav,
+  .modal-shell__caption {
+    display: none;
+  }
+
+  .modal {
+    max-height: calc(100dvh - 28px);
+  }
+
+  .modal__mobile-pager {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 18px;
+    background: rgba(7, 18, 36, 0.95);
+    border-top: 1px solid var(--color-border);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .modal__mobile-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 8px 16px;
+    font: inherit;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--color-white);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    cursor: pointer;
+    transition:
+      transform 0.2s ease,
+      border-color 0.25s ease,
+      background 0.25s ease;
+  }
+
+  .modal__mobile-btn:active {
+    transform: scale(0.95);
+    border-color: var(--color-sky);
+    background: rgba(56, 189, 248, 0.12);
+  }
+
+  .modal__mobile-count {
+    font-size: 0.85rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-muted);
+  }
+}
+
+@media (max-width: 520px) {
+  .modal__body {
+    padding: 24px 20px;
+  }
 }
 
 @keyframes modal-in {
   from {
     opacity: 0;
-    transform: translateY(16px) scale(0.96);
+    transform: translate3d(0, 18px, 0) scale(0.965);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal,
+  .modal.is-entering-next,
+  .modal.is-entering-prev,
+  .modal__stagger-item,
+  .modal__share.is-copied::after,
+  .modal__share.is-copied svg {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .modal__share.is-copied::after {
+    opacity: 0;
+  }
+
+  .modal.is-snapping,
+  .modal.is-exiting-next,
+  .modal.is-exiting-prev,
+  .modal-side-nav,
+  .modal-side-nav__hint,
+  .modal__close,
+  .modal__close::before,
+  .modal__share,
+  .modal__mobile-btn {
+    transition: none;
+  }
+
+  .modal__close:hover,
+  .modal__close:focus-visible,
+  .modal__close:active,
+  .modal__share:hover,
+  .modal__share:focus-visible,
+  .modal__share:active,
+  .modal-side-nav:active {
+    transform: none;
   }
 }

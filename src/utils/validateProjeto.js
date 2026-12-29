@@ -11,6 +11,7 @@ import { isSafeUrl } from "./isSafeUrl";
 export const LIMITES = {
   titulo: { min: 3, max: 120 },
   descricao: { min: 20, max: 1000 },
+  curso: { min: 2, max: 100 },
   orientador: { min: 2, max: 100 },
   url: { max: 500 },
   tecnologias: { min: 1, max: 8 },
@@ -20,7 +21,10 @@ export const LIMITES = {
   destaques: { max: 6 },
   destaque: { min: 3, max: 300 },
   email: { max: 254 },
+  motivoRejeicao: { min: 3, max: 500 },
 };
+
+export const STATUS_PROJETO = ["pendente", "aprovado", "rejeitado"];
 
 export const MSG_PRECISA_LINK =
   "Informe o link do site ou do repositório (pelo menos um).";
@@ -144,4 +148,100 @@ export function montarPayload(v) {
   if (repo) projeto.repo_url = repo;
 
   return projeto;
+}
+
+/**
+ * Valida o formulário de edição administrativa.
+ * Diferente do envio público:
+ *  - `curso` e `status` são editáveis;
+ *  - `imagem` nova é opcional quando já existe `imagem_url_atual`;
+ *  - `email_contato` é opcional se o projeto não veio de submissão, mas validado se preenchido;
+ *  - `motivo_rejeicao` é obrigatório quando `status === "rejeitado"`.
+ */
+export function validarProjetoAdmin(v) {
+  const erros = {};
+  const marcar = (chave, mensagem) => {
+    if (mensagem) erros[chave] = mensagem;
+  };
+
+  marcar("titulo", checarTamanho(linha(v.titulo), LIMITES.titulo, "título"));
+  marcar("descricao", checarTamanho(String(v.descricao ?? "").trim(), LIMITES.descricao, "descrição"));
+  marcar("curso", checarTamanho(linha(v.curso), LIMITES.curso, "curso"));
+  if (!v.turma) erros.turma = "Escolha a turma do projeto.";
+  marcar("orientador", checarOpcional(linha(v.orientador), LIMITES.orientador, "orientador"));
+
+  const erroSite = validarUrl(v.site_url, "site");
+  const erroRepo = validarUrl(v.repo_url, "repositório");
+  marcar("site_url", erroSite);
+  marcar("repo_url", erroRepo);
+  if (!linha(v.site_url) && !linha(v.repo_url)) erros.site_url = MSG_PRECISA_LINK;
+
+  if (!v.novaImagem && !v.imagem_url_atual) {
+    erros.imagem = "O projeto precisa ter uma imagem de capa.";
+  }
+
+  if (v.tecnologias.length < LIMITES.tecnologias.min) {
+    erros.tecnologias = "Escolha ao menos uma tecnologia.";
+  } else if (v.tecnologias.length > LIMITES.tecnologias.max) {
+    erros.tecnologias = `Escolha no máximo ${LIMITES.tecnologias.max} tecnologias.`;
+  }
+
+  if (v.integrantes.length < LIMITES.integrantes.min) {
+    erros.integrantes = "Informe ao menos um integrante.";
+  }
+  v.integrantes.forEach((membro, i) => {
+    marcar(`integrantes.${i}.nome`, checarTamanho(linha(membro.nome), LIMITES.integranteNome, "nome do integrante"));
+    marcar(`integrantes.${i}.funcao`, checarOpcional(linha(membro.funcao), LIMITES.integranteFuncao, "função do integrante"));
+  });
+
+  v.destaques.forEach((destaque, i) => {
+    const texto = linha(destaque.texto);
+    if (texto !== "") marcar(`destaques.${i}`, checarTamanho(texto, LIMITES.destaque, "destaque"));
+  });
+
+  if (!STATUS_PROJETO.includes(v.status)) {
+    erros.status = "Escolha um status válido.";
+  }
+
+  if (v.status === "rejeitado") {
+    marcar(
+      "motivo_rejeicao",
+      checarTamanho(String(v.motivo_rejeicao ?? "").trim(), LIMITES.motivoRejeicao, "motivo da rejeição"),
+    );
+  }
+
+  const email = linha(v.email_contato);
+  if (email !== "" && (email.length > LIMITES.email.max || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))) {
+    erros.email_contato = "Informe um e-mail válido.";
+  }
+
+  return erros;
+}
+
+/**
+ * Monta o JSON enviado para a RPC `editar_projeto`.
+ */
+export function montarPayloadEdicao(v, imagemUrlFinal) {
+  const email = linha(v.email_contato);
+  const motivo = String(v.motivo_rejeicao ?? "").trim();
+
+  return {
+    titulo: linha(v.titulo),
+    descricao: String(v.descricao ?? "").trim(),
+    curso: linha(v.curso),
+    turma: v.turma,
+    orientador: linha(v.orientador) || null,
+    site_url: linha(v.site_url) || null,
+    repo_url: linha(v.repo_url) || null,
+    imagem_url: imagemUrlFinal || null,
+    status: v.status,
+    motivo_rejeicao: v.status === "rejeitado" ? motivo : null,
+    email_contato: email || null,
+    tecnologias: v.tecnologias,
+    integrantes: v.integrantes.map((membro) => {
+      const funcao = linha(membro.funcao);
+      return funcao ? { nome: linha(membro.nome), funcao } : { nome: linha(membro.nome) };
+    }),
+    destaques: v.destaques.map((d) => linha(d.texto)).filter(Boolean),
+  };
 }

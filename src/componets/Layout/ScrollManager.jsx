@@ -1,12 +1,19 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 
 function ScrollManager() {
-  // useLocation devolve o endereço atual e muda a cada navegação
-  const { pathname, hash, key } = useLocation();
+  const { pathname, hash, key, state } = useLocation();
+  const prevPathnameRef = useRef(pathname);
 
   useEffect(() => {
-    // Link com âncora (ex.: "/#projetos"): rola até o elemento com esse id
+    const pathnameChanged = prevPathnameRef.current !== pathname;
+    prevPathnameRef.current = pathname;
+
+    // Alterações apenas de query string (filtros/modal na mesma página) não devem puxar o scroll ao topo
+    if (state?.fromFilter && !pathnameChanged && !hash) {
+      return;
+    }
+
     if (hash) {
       const target = document.getElementById(hash.slice(1));
       if (target) {
@@ -14,11 +21,11 @@ function ScrollManager() {
         return;
       }
     }
-    // Sem âncora: página nova começa no topo
-    window.scrollTo({ top: 0, behavior: "instant" });
-  }, [pathname, hash, key]);
 
-  return null; // não desenha nada, só executa o efeito
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [pathname, hash, key, state]);
+
+  return null;
 }
 
 export default ScrollManager;

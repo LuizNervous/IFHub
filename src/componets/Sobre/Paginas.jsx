@@ -1,7 +1,13 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { motion } from "motion/react";
 import { obterEstatisticas } from "../../services/projetosService";
+import { projects as fallbackProjects } from "../../data/sites";
+import { IFPR_CAMPUS_URL, AUTOR_CURRICULO_URL } from "../../data/links";
 import Button from "../ui/Button";
 import Tag from "../ui/Tag";
+import RollingNumber from "../ui/RollingNumber";
+import { getTurmaColor } from "../ui/FilterBar";
 
 /* ---------- Peça reutilizável: cabeçalho de capítulo ---------- */
 function Capitulo({ numeral, title, children }) {
@@ -54,7 +60,16 @@ export function FolhaRosto() {
       </p>
       <p className="cover__subtitle">O livro aberto dos projetos de Informática</p>
       <span className="cover__rule" aria-hidden="true" />
-      <p className="cover__campus">Campus Assis Chateaubriand · Paraná</p>
+      <p className="cover__campus">
+        <a
+          href={IFPR_CAMPUS_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="cover__campus-link"
+        >
+          Campus Assis Chateaubriand · Paraná
+        </a>
+      </p>
       <p className="cover__hint">Vire a página →</p>
     </div>
   );
@@ -66,8 +81,16 @@ export function CapOQueE() {
     <Capitulo numeral="I" title="O que é o IFHub?">
       <p className="page__lead">
         O IFHub é um repositório que reúne, em um só lugar, os sites e sistemas
-        desenvolvidos pelos alunos do curso de Informática do IFPR, Campus Assis
-        Chateaubriand.
+        desenvolvidos pelos alunos do curso de Informática do{" "}
+        <a
+          href={IFPR_CAMPUS_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="page__link"
+        >
+          IFPR, Campus Assis Chateaubriand
+        </a>
+        .
       </p>
       <p>
         Cada Projeto Final de Curso carrega meses de estudo, tentativa e erro.
@@ -85,14 +108,43 @@ export function CapCriador() {
       <div className="author">
         <span className="author__avatar" aria-hidden="true">LG</span>
         <div>
-          <p className="author__name">Luiz Gustavo</p>
-          <p className="author__role">Aluno do IFPR · Campus Assis Chateaubriand</p>
+          <p className="author__name">
+            <a
+              href={AUTOR_CURRICULO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="author__name-link"
+              title="Abrir currículo digital de Luiz Gustavo"
+            >
+              Luiz Gustavo
+              <span className="author__ext" aria-hidden="true">↗</span>
+            </a>
+          </p>
+          <p className="author__role">
+            Aluno do{" "}
+            <a
+              href={IFPR_CAMPUS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="author__role-link"
+            >
+              IFPR · Campus Assis Chateaubriand
+            </a>
+          </p>
         </div>
       </div>
 
       <p className="page__lead">
-        O IFHub foi idealizado e desenvolvido por Luiz Gustavo, aluno do
-        Instituto Federal do Paraná.
+        O IFHub foi idealizado e desenvolvido por{" "}
+        <a
+          href={AUTOR_CURRICULO_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="page__link"
+        >
+          Luiz Gustavo
+        </a>
+        , aluno do Instituto Federal do Paraná.
       </p>
       <p>
         Construir o site foi também uma forma de aprender: cada componente, cada
@@ -127,7 +179,29 @@ export function CapMantenedores() {
 }
 
 /* ---------- Spread 2, direita: Cap. IV ---------- */
-export function CapNumeros() {
+function montarStatsLocais() {
+  const turmasMap = new Map();
+  const techs = new Set();
+  let integrantes = 0;
+
+  fallbackProjects.forEach((p) => {
+    if (p.turma) turmasMap.set(p.turma, (turmasMap.get(p.turma) || 0) + 1);
+    (p.tags || []).forEach((t) => techs.add(t));
+    integrantes += (p.members || []).length;
+  });
+
+  return {
+    projetos: fallbackProjects.length,
+    turmas: turmasMap.size,
+    tecnologias: techs.size,
+    integrantes,
+    porTurma: Array.from(turmasMap.entries())
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([turma, total]) => ({ turma, total })),
+  };
+}
+
+export function CapNumeros({ isActive = true }) {
   const [dados, setDados] = useState(null);
   const [status, setStatus] = useState("loading"); // "loading" | "error" | "ready"
 
@@ -141,7 +215,13 @@ export function CapNumeros() {
         setStatus("ready");
       })
       .catch(() => {
-        if (!cancelado) setStatus("error");
+        if (cancelado) return;
+        if (import.meta.env.DEV) {
+          setDados(montarStatsLocais());
+          setStatus("ready");
+        } else {
+          setStatus("error");
+        }
       });
 
     return () => { cancelado = true; };
@@ -154,6 +234,9 @@ export function CapNumeros() {
     { label: "Integrantes", value: dados.integrantes },
   ];
 
+  const porTurma = dados?.porTurma || [];
+  const maxPorTurma = Math.max(1, ...porTurma.map((item) => item.total));
+
   return (
     <Capitulo numeral="IV" title="Em números">
       {status === "loading" && <p>Carregando números…</p>}
@@ -164,13 +247,60 @@ export function CapNumeros() {
         <>
           <p>O acervo hoje, contado direto do banco de dados:</p>
           <dl className="stats">
-            {stats.map((stat) => (
+            {stats.map((stat, index) => (
               <div key={stat.label} className="stats__item">
                 <dt>{stat.label}</dt>
-                <dd>{stat.value}</dd>
+                <dd>
+                  <RollingNumber
+                    value={stat.value}
+                    active={isActive}
+                    delayMs={260 + index * 90}
+                  />
+                </dd>
               </div>
             ))}
           </dl>
+
+          {porTurma.length > 0 && (
+            <div className="stats-breakdown">
+              <p className="stats-breakdown__title">Projetos por turma</p>
+              <ul className="stats-breakdown__list">
+                {porTurma.map(({ turma, total }, index) => {
+                  const color = getTurmaColor(turma);
+                  const ratio = total / maxPorTurma;
+                  return (
+                    <li key={turma}>
+                      <Link
+                        to={`/?turma=${encodeURIComponent(turma)}`}
+                        className="stats-bar"
+                        style={{ "--bar-color": color }}
+                        title={`Ver projetos da turma ${turma}`}
+                      >
+                        <span className="stats-bar__label">
+                          <span className="stats-bar__dot" aria-hidden="true" />
+                          {turma}
+                        </span>
+                        <span className="stats-bar__track" aria-hidden="true">
+                          <motion.span
+                            className="stats-bar__fill"
+                            initial={{ scaleX: 0 }}
+                            animate={{ scaleX: isActive ? ratio : 0 }}
+                            transition={{
+                              type: "spring",
+                              stiffness: 180,
+                              damping: 26,
+                              delay: isActive ? 0.36 + index * 0.08 : 0,
+                            }}
+                          />
+                        </span>
+                        <span className="stats-bar__count">{total}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
         </>
       )}
     </Capitulo>

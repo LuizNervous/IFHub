@@ -19,7 +19,7 @@ function MembrosFieldset({ membros, erros, onAdd, onRemove, onChange, onBlur }) 
               label={`Integrante ${i + 1}`}
               required
               maxLength={LIMITES.integranteNome.max}
-              placeholder="Nome completo"
+              placeholder="Nome"
               autoComplete="off"
               value={membro.nome}
               error={erros[`integrantes.${i}.nome`]}

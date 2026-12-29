@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
+import { deletarProjetoAdmin, editarProjetoAdmin } from "../services/adminProjetosService";
 
 const STATUS = ["pendente", "aprovado", "rejeitado"];
 
@@ -32,7 +33,7 @@ export function usePainel(statusFiltro) {
     const { data, error } = await supabase
       .from("projetos")
       .select(
-        `id, titulo, descricao, status, imagem_url, site_url, repo_url, criado_em, revisado_em,
+        `id, titulo, descricao, curso, orientador, likes, status, imagem_url, site_url, repo_url, criado_em, revisado_em,
          turmas ( nome ),
          integrantes ( nome, funcao ),
          destaques ( texto ),
@@ -67,7 +68,18 @@ export function usePainel(statusFiltro) {
     carregarContagens();
   };
 
-  return { projetos, carga, contagens, carregar, moderar };
+  const editar = async (projetoId, payload, novaImagemBlob = null) => {
+    await editarProjetoAdmin(projetoId, payload, novaImagemBlob);
+    await Promise.all([carregar(), carregarContagens()]);
+  };
+
+  const deletar = async (projetoId) => {
+    await deletarProjetoAdmin(projetoId);
+    setProjetos((anterior) => anterior.filter((p) => p.id !== projetoId));
+    carregarContagens();
+  };
+
+  return { projetos, carga, contagens, carregar, moderar, editar, deletar };
 }
 
 // As mensagens do banco são códigos; aqui viram texto para o admin.

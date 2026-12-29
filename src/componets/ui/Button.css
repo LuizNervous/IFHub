@@ -1,43 +1,202 @@
 .button {
+  --mag-x: 0px;
+  --mag-y: 0px;
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 10px 20px;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 22px;
   border-radius: var(--radius);
   font-family: inherit;
   font-size: 0.95rem;
   font-weight: 600;
+  line-height: 1.2;
   background: transparent;
   border: 1px solid transparent;
   cursor: pointer;
-  transition: transform var(--transition), background var(--transition),
-    border-color var(--transition), box-shadow var(--transition);
+  transform: translate3d(var(--mag-x), var(--mag-y), 0);
+  transition:
+    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.3s ease,
+    border-color 0.3s ease,
+    color 0.25s ease,
+    box-shadow 0.35s ease;
 }
 
 .button--sm {
-  padding: 6px 14px;
-  font-size: 0.85rem;
+  min-height: 36px;
+  padding: 7px 14px;
+  font-size: 0.86rem;
 }
 
-.button:hover {
-  transform: translateY(-1px);
+.button--magnetic {
+  will-change: transform;
+  transition:
+    transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background 0.3s ease,
+    border-color 0.3s ease,
+    color 0.25s ease,
+    box-shadow 0.35s ease;
 }
 
+.button--magnetic[data-magnetic="active"] {
+  transition:
+    transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.3s ease,
+    border-color 0.3s ease,
+    color 0.25s ease,
+    box-shadow 0.35s ease;
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--color-sky);
+  outline-offset: 2px;
+}
+
+.button:disabled,
+.button[aria-disabled="true"] {
+  opacity: 0.48;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.button:active:not(:disabled) {
+  transform: translate3d(var(--mag-x), var(--mag-y), 0) scale(0.97);
+  transition-duration: 0.12s;
+}
+
+/* ===== Primário: Shimmer Sweep sob demanda + Glow multicamada ===== */
 .button--primary {
-  background: var(--color-green);
+  background: linear-gradient(
+    135deg,
+    var(--color-green) 0%,
+    color-mix(in srgb, var(--color-green) 84%, var(--color-teal)) 100%
+  );
   color: var(--color-black);
+  box-shadow:
+    0 4px 16px color-mix(in srgb, var(--color-green) 18%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.38);
 }
 
-.button--primary:hover {
-  box-shadow: 0 6px 24px rgba(52, 211, 153, 0.3);
+.button--primary::after {
+  content: "";
+  position: absolute;
+  inset: -40% -25%;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 36%,
+    rgba(255, 255, 255, 0.52) 50%,
+    transparent 64%
+  );
+  transform: translate3d(-120%, 0, 0);
+  transition: transform 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
 }
 
+.button--primary:focus-visible {
+  transform: translate3d(var(--mag-x), calc(var(--mag-y) - 2px), 0);
+  box-shadow:
+    0 8px 26px color-mix(in srgb, var(--color-green) 36%, transparent),
+    0 0 16px color-mix(in srgb, var(--color-teal) 24%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.button--primary:focus-visible::after {
+  transform: translate3d(120%, 0, 0);
+}
+
+/* ===== Ghost: Preenchimento em Cortina Fluida + Brilho Progressivo ===== */
 .button--ghost {
+  background: rgba(10, 26, 51, 0.32);
   border-color: var(--color-border);
   color: var(--color-white);
 }
 
-.button--ghost:hover {
-  border-color: var(--color-sky);
-  background: rgba(56, 189, 248, 0.08);
+.button--ghost::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--color-sky) 18%, transparent) 0%,
+    color-mix(in srgb, var(--color-teal) 14%, transparent) 100%
+  );
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.button--ghost:focus-visible {
+  transform: translate3d(var(--mag-x), calc(var(--mag-y) - 2px), 0);
+  border-color: color-mix(in srgb, var(--color-sky) 75%, transparent);
+  box-shadow:
+    0 6px 22px color-mix(in srgb, var(--color-sky) 18%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.button--ghost:focus-visible::before {
+  transform: scaleX(1);
+  transform-origin: left center;
+}
+
+@media (hover: hover) {
+  .button--primary:hover {
+    transform: translate3d(var(--mag-x), calc(var(--mag-y) - 2px), 0);
+    box-shadow:
+      0 8px 26px color-mix(in srgb, var(--color-green) 36%, transparent),
+      0 0 16px color-mix(in srgb, var(--color-teal) 24%, transparent),
+      inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  }
+
+  .button--primary:hover::after {
+    transform: translate3d(120%, 0, 0);
+  }
+
+  .button--ghost:hover {
+    transform: translate3d(var(--mag-x), calc(var(--mag-y) - 2px), 0);
+    border-color: color-mix(in srgb, var(--color-sky) 75%, transparent);
+    box-shadow:
+      0 6px 22px color-mix(in srgb, var(--color-sky) 18%, transparent),
+      inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
+
+  .button--ghost:hover::before {
+    transform: scaleX(1);
+    transform-origin: left center;
+  }
+
+  .button:active {
+    transform: translate3d(var(--mag-x), var(--mag-y), 0) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .button--magnetic,
+  .button--magnetic[data-magnetic="active"],
+  .button--primary::after,
+  .button--ghost::before {
+    transition: none;
+  }
+
+  .button,
+  .button:hover,
+  .button:focus-visible,
+  .button:active {
+    transform: none;
+  }
+
+  .button--primary::after {
+    display: none;
+  }
 }
