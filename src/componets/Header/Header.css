@@ -130,24 +130,6 @@
   padding: 0;
 }
 
-/* ===== Linha fina de progresso de rolagem na cor da turma ativa ===== */
-.header__progress {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 2px;
-  transform-origin: left center;
-  pointer-events: none;
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--progress-color, var(--color-teal)) 75%, var(--color-sky)),
-    var(--progress-color, var(--color-teal))
-  );
-  box-shadow: 0 0 12px color-mix(in srgb, var(--progress-color, var(--color-teal)) 55%, transparent);
-  transition: background 0.35s ease, box-shadow 0.35s ease;
-}
-
 .header__toggle {
   display: none;
   flex-direction: column;

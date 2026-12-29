@@ -2,8 +2,10 @@ import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import ProjetoCard from "../Projetos/ProjetoCard";
 import ProjetoModal from "../Projetos/ProjetoModal";
+import RollingNumber from "../ui/RollingNumber";
 import { getTurmaColor } from "../ui/FilterBar";
 import { isSafeUrl } from "../../utils/isSafeUrl";
+import { LIMITES } from "../../utils/validateProjeto";
 
 const SECTION_HINTS = {
   basico: "Destacando título, turma e descrição",
@@ -14,6 +16,8 @@ const SECTION_HINTS = {
   destaques: "Os destaques aparecem na ficha completa",
   contato: "E-mail privado — nunca aparece no card",
 };
+
+const TOTAL_CHECKS = 7;
 
 // Mostra, em tempo real, como o projeto vai aparecer na estante e na ficha completa.
 function ProjetoPreview({ valores, activeSection = null }) {
@@ -45,7 +49,37 @@ function ProjetoPreview({ valores, activeSection = null }) {
     };
   }, [valores]);
 
+  const progress = useMemo(() => {
+    const tituloOk = valores.titulo.trim().length >= LIMITES.titulo.min;
+    const descricaoOk = valores.descricao.trim().length >= LIMITES.descricao.min;
+    const turmaOk = Boolean(valores.turma);
+    const linkOk = Boolean(valores.site_url.trim() || valores.repo_url.trim());
+    const imagemOk = Boolean(valores.imagem);
+    const techOk = valores.tecnologias.length >= LIMITES.tecnologias.min;
+    const equipeOk = valores.integrantes.some(
+      (m) => m.nome.trim().length >= LIMITES.integranteNome.min
+    );
+    const emailOk = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(valores.email_contato.trim());
+
+    const done = [
+      tituloOk && descricaoOk,
+      turmaOk,
+      linkOk,
+      imagemOk,
+      techOk,
+      equipeOk,
+      emailOk,
+    ].filter(Boolean).length;
+
+    return {
+      done,
+      percent: Math.round((done / TOTAL_CHECKS) * 100),
+      complete: done === TOTAL_CHECKS,
+    };
+  }, [valores]);
+
   const activeHint = activeSection ? SECTION_HINTS[activeSection] : null;
+  const barColor = progress.complete ? "var(--color-green)" : turmaColor;
 
   return (
     <aside
@@ -68,6 +102,27 @@ function ProjetoPreview({ valores, activeSection = null }) {
           Ver ficha
           <span aria-hidden="true">↗</span>
         </button>
+      </div>
+
+      {/* Termômetro de completude conectado à cor oficial da turma */}
+      <div className="preview__progress" aria-live="polite">
+        <div className="preview__progress-head">
+          <span className="preview__progress-label">
+            {progress.complete ? "Pronto para enviar" : "Progresso do cadastro"}
+          </span>
+          <span className="preview__progress-count">
+            <RollingNumber value={progress.done} /> / {TOTAL_CHECKS}
+          </span>
+        </div>
+        <div className="preview__progress-track" aria-hidden="true">
+          <motion.div
+            className="preview__progress-fill"
+            initial={false}
+            animate={{ scaleX: progress.percent / 100 }}
+            transition={{ type: "spring", stiffness: 260, damping: 28 }}
+            style={{ backgroundColor: barColor }}
+          />
+        </div>
       </div>
 
       <div

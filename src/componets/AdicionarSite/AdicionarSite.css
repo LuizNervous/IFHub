@@ -283,6 +283,50 @@
   animation: preview-pulse 2s ease-in-out infinite;
 }
 
+/* Termômetro de completude */
+.preview__progress {
+  margin-bottom: 16px;
+  padding: 11px 14px;
+  background: rgba(10, 26, 51, 0.45);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+}
+
+.preview__progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: 0.78rem;
+}
+
+.preview__progress-label {
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+.preview__progress-count {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-white);
+}
+
+.preview__progress-track {
+  height: 5px;
+  overflow: hidden;
+  background: rgba(157, 178, 201, 0.16);
+  border-radius: 999px;
+}
+
+.preview__progress-fill {
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  border-radius: inherit;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--preview-accent, var(--color-teal)) 55%, transparent);
+}
+
 /* Realce sutil da região editada no card de preview */
 .preview__stage[data-preview-focus="imagem"] .project-card__cover,
 .preview__stage[data-preview-focus="basico"] .project-card__title,

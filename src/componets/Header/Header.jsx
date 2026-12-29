@@ -1,10 +1,8 @@
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { motion, useScroll, useSpring } from "motion/react";
+import { Link } from "react-router-dom";
 import Logo from "../ui/Logo";
 import Button from "../ui/Button";
 import AddSiteButton from "../ui/AddSiteButton";
-import { getTurmaColor } from "../ui/FilterBar";
 import "./Header.css";
 
 const NAV_ITEMS = [
@@ -19,16 +17,6 @@ const IS_MAC =
 
 function Header({ onOpenCommandPalette }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [searchParams] = useSearchParams();
-  const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, {
-    stiffness: 280,
-    damping: 34,
-    restDelta: 0.001,
-  });
-
-  const turmaParam = searchParams.get("turma");
-  const progressColor = turmaParam ? getTurmaColor(turmaParam) : "var(--color-teal)";
 
   const closeMenu = () => setMenuOpen(false);
 
@@ -129,15 +117,6 @@ function Header({ onOpenCommandPalette }) {
           </div>
         </div>
       </div>
-
-      <motion.div
-        className="header__progress"
-        aria-hidden="true"
-        style={{
-          scaleX,
-          "--progress-color": progressColor,
-        }}
-      />
     </header>
   );
 }
