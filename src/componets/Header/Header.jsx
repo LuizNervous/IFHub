@@ -1,13 +1,12 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import Logo from "../ui/Logo";
-import Button from "../ui/Button";
 import AddSiteButton from "../ui/AddSiteButton";
 import "./Header.css";
 
 const NAV_ITEMS = [
-  { label: "Início", to: "/" },
-  { label: "Projetos", to: "/#projetos" },
+  { label: "Início", to: "/", end: true },
+  { label: "Projetos", to: "/projetos" },
   { label: "Sobre", to: "/sobre" },
 ];
 
@@ -75,9 +74,16 @@ function Header({ onOpenCommandPalette }) {
             <ul className="header__list">
               {NAV_ITEMS.map((item) => (
                 <li key={item.to}>
-                  <Link to={item.to} className="header__link" onClick={closeMenu}>
+                  <NavLink
+                    to={item.to}
+                    end={item.end}
+                    className={({ isActive }) =>
+                      `header__link ${isActive ? "is-active" : ""}`
+                    }
+                    onClick={closeMenu}
+                  >
                     {item.label}
-                  </Link>
+                  </NavLink>
                 </li>
               ))}
             </ul>
@@ -111,9 +117,6 @@ function Header({ onOpenCommandPalette }) {
               </button>
             )}
             <AddSiteButton onClick={closeMenu} />
-            <Button to="/#projetos" variant="primary" onClick={closeMenu}>
-              Explorar projetos
-            </Button>
           </div>
         </div>
       </div>

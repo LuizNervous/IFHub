@@ -45,16 +45,25 @@ export function useAuth() {
   }, []);
 
   useEffect(() => {
-    verificar();
+    let ativo = true;
+    const initTimer = setTimeout(() => {
+      if (ativo) verificar();
+    }, 0);
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(() => {
       // Não chamamos o Supabase direto aqui dentro: isso pode travar. Adiamos para o próximo ciclo.
-      setTimeout(verificar, 0);
+      setTimeout(() => {
+        if (ativo) verificar();
+      }, 0);
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      ativo = false;
+      clearTimeout(initTimer);
+      subscription.unsubscribe();
+    };
   }, [verificar]);
 
   const entrar = async (email, senha) => {

@@ -3,7 +3,7 @@ import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } 
 import SafeImage from "../ui/SafeImage";
 import Tag from "../ui/Tag";
 import LikeButton from "../ui/LikeButton";
-import { getTurmaColor } from "../ui/FilterBar";
+import { getTurmaColor } from "../../utils/turmaColors";
 import { getTechColor } from "../../data/technologies";
 import "./ProjetoIndexList.css";
 

@@ -1,11 +1,10 @@
-import { useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
-import { useSpotlight } from "../../hooks/useSpotlight";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
 import Tag from "../ui/Tag";
 import Button from "../ui/Button";
 import SafeImage from "../ui/SafeImage";
 import LikeButton from "../ui/LikeButton";
-import { getTurmaColor } from "../ui/FilterBar";
+import { getTurmaColor } from "../../utils/turmaColors";
 import ProjetoModal from "./ProjetoModal";
 import { getTechColor } from "../../data/technologies";
 import { getInitials } from "../../utils/getInitials";
@@ -42,6 +41,8 @@ function ProjetoCard({
   layoutIdPrefix = "",
   rouletteStatus = null,
   techPreviewState = null,
+  revealOnScroll = false,
+  revealDelay = 0,
 }) {
   const {
     id, title, description, course, turma, image, url, repoUrl,
@@ -49,7 +50,27 @@ function ProjetoCard({
   } = project;
 
   const [localDetailsOpen, setLocalDetailsOpen] = useState(false);
-  const cardRef = useSpotlight();
+  const revealRef = useRef(null);
+  const cardRef = useRef(null);
+  const prefersReducedMotion = useReducedMotion();
+  const inView = useInView(revealRef, {
+    once: true,
+    amount: "some",
+    margin: "0px 0px -20px 0px",
+  });
+  const isRevealed = !revealOnScroll || Boolean(prefersReducedMotion) || inView;
+  const tiltRef = useRef({
+    frameId: null,
+    rect: null,
+    targetX: 0,
+    targetY: 0,
+    currentX: 0,
+    currentY: 0,
+    targetRx: 0,
+    targetRy: 0,
+    currentRx: 0,
+    currentRy: 0,
+  });
 
   const controlledModal = typeof onOpenDetails === "function";
   const sharedLayoutId =
@@ -66,27 +87,102 @@ function ProjetoCard({
   const visibleMembers = members.slice(0, MAX_AVATARS);
   const activeTagNorm = normalizar(activeTag);
 
-  const handlePointerMove = (e) => {
+  const stopTiltLoop = useCallback(() => {
+    const state = tiltRef.current;
+    if (state.frameId !== null) {
+      cancelAnimationFrame(state.frameId);
+      state.frameId = null;
+    }
+    state.rect = null;
+  }, []);
+
+  useEffect(() => stopTiltLoop, [stopTiltLoop]);
+
+  const startTiltLoop = useCallback(() => {
+    const state = tiltRef.current;
+    if (state.frameId !== null) return;
+
+    const step = () => {
+      const card = cardRef.current;
+      if (!card) {
+        state.frameId = null;
+        return;
+      }
+
+      const ease = 0.22;
+      state.currentX += (state.targetX - state.currentX) * ease;
+      state.currentY += (state.targetY - state.currentY) * ease;
+      state.currentRx += (state.targetRx - state.currentRx) * ease;
+      state.currentRy += (state.targetRy - state.currentRy) * ease;
+
+      card.style.setProperty("--mouse-x", `${state.currentX.toFixed(1)}px`);
+      card.style.setProperty("--mouse-y", `${state.currentY.toFixed(1)}px`);
+      card.style.setProperty("--rotate-x", `${state.currentRx.toFixed(2)}deg`);
+      card.style.setProperty("--rotate-y", `${state.currentRy.toFixed(2)}deg`);
+
+      const remaining =
+        Math.abs(state.targetX - state.currentX) +
+        Math.abs(state.targetY - state.currentY) +
+        Math.abs(state.targetRx - state.currentRx) +
+        Math.abs(state.targetRy - state.currentRy);
+
+      state.frameId = remaining > 0.08 ? requestAnimationFrame(step) : null;
+    };
+
+    state.frameId = requestAnimationFrame(step);
+  }, []);
+
+  const handlePointerEnter = (e) => {
     if (e.pointerType !== "mouse" || isModalOpen || rouletteStatus) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
     const card = e.currentTarget;
     const rect = card.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
 
-    const centerX = rect.width / 2;
-    const centerY = rect.height / 2;
-    const maxTilt = featured ? 1.8 : 5;
-    const rotateX = ((y - centerY) / centerY) * -maxTilt;
-    const rotateY = ((x - centerX) / centerX) * maxTilt;
+    const state = tiltRef.current;
+    state.rect = rect;
+    state.currentX = x;
+    state.currentY = y;
+    state.targetX = x;
+    state.targetY = y;
+    state.currentRx = 0;
+    state.currentRy = 0;
 
-    card.style.setProperty("--mouse-x", `${x}px`);
-    card.style.setProperty("--mouse-y", `${y}px`);
-    card.style.setProperty("--rotate-x", `${rotateX.toFixed(2)}deg`);
-    card.style.setProperty("--rotate-y", `${rotateY.toFixed(2)}deg`);
+    card.style.setProperty("--mouse-x", `${x.toFixed(1)}px`);
+    card.style.setProperty("--mouse-y", `${y.toFixed(1)}px`);
     card.dataset.active = "true";
   };
 
+  const handlePointerMove = (e) => {
+    if (e.pointerType !== "mouse" || isModalOpen || rouletteStatus) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const card = e.currentTarget;
+    const state = tiltRef.current;
+    const rect = state.rect || card.getBoundingClientRect();
+    state.rect = rect;
+
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const centerX = rect.width / 2 || 1;
+    const centerY = rect.height / 2 || 1;
+    const maxTilt = featured ? 1.6 : 4.2;
+
+    state.targetX = x;
+    state.targetY = y;
+    state.targetRx = ((y - centerY) / centerY) * -maxTilt;
+    state.targetRy = ((x - centerX) / centerX) * maxTilt;
+
+    if (card.dataset.active !== "true") {
+      card.dataset.active = "true";
+    }
+    startTiltLoop();
+  };
+
   const handlePointerLeave = (e) => {
+    stopTiltLoop();
     const card = e.currentTarget;
     card.style.setProperty("--rotate-x", "0deg");
     card.style.setProperty("--rotate-y", "0deg");
@@ -94,6 +190,7 @@ function ProjetoCard({
   };
 
   const openModal = () => {
+    stopTiltLoop();
     const card = cardRef.current;
     if (card) {
       card.style.setProperty("--rotate-x", "0deg");
@@ -114,7 +211,7 @@ function ProjetoCard({
   };
 
   const handleToggleLike = () => {
-    onToggleLike?.();
+    onToggleLike?.(id);
   };
 
   return (
@@ -125,12 +222,19 @@ function ProjetoCard({
         transition={SHARED_CARD_SPRING}
         style={{ borderRadius: 18 }}
       >
+        <div
+          ref={revealRef}
+          className={`project-card__reveal ${revealOnScroll ? "project-card__reveal--scroll" : ""}`}
+          data-revealed={isRevealed ? "true" : "false"}
+          style={revealOnScroll ? { "--reveal-delay": `${revealDelay}s` } : undefined}
+        >
         <article
           ref={cardRef}
           className={`project-card ${featured ? "project-card--featured" : ""}`}
           data-active="false"
           data-roulette={rouletteStatus || undefined}
           data-tech-preview={techPreviewState || undefined}
+          onPointerEnter={handlePointerEnter}
           onPointerMove={handlePointerMove}
           onPointerLeave={handlePointerLeave}
           style={{
@@ -141,20 +245,24 @@ function ProjetoCard({
         <div className="project-card__glow" aria-hidden="true" />
 
         <div className="project-card__cover">
-          <SafeImage
-            src={image}
-            alt={`Captura de tela do projeto ${title}`}
-            loading="lazy"
-            className="project-card__image"
-            fallback={
-              <>
-                <span className="project-card__pattern" aria-hidden="true" />
-                <span className="project-card__initial" aria-hidden="true">
-                  {title.charAt(0)}
-                </span>
-              </>
-            }
-          />
+          <div className="project-card__cover-curtain">
+            <div className="project-card__cover-media">
+              <SafeImage
+                src={image}
+                alt={`Captura de tela do projeto ${title}`}
+                loading="lazy"
+                className="project-card__image"
+                fallback={
+                  <>
+                    <span className="project-card__pattern" aria-hidden="true" />
+                    <span className="project-card__initial" aria-hidden="true">
+                      {title.charAt(0)}
+                    </span>
+                  </>
+                }
+              />
+            </div>
+          </div>
 
           <span className="project-card__badge">
             <span className="project-card__badge-dot" aria-hidden="true" />
@@ -339,6 +447,7 @@ function ProjetoCard({
           </div>
         </div>
         </article>
+        </div>
       </motion.div>
 
       <AnimatePresence>
@@ -358,4 +467,4 @@ function ProjetoCard({
   );
 }
 
-export default ProjetoCard;
+export default memo(ProjetoCard);

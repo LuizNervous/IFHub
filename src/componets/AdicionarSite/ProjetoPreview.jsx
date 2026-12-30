@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import ProjetoCard from "../Projetos/ProjetoCard";
 import ProjetoModal from "../Projetos/ProjetoModal";
 import RollingNumber from "../ui/RollingNumber";
-import { getTurmaColor } from "../ui/FilterBar";
+import { getTurmaColor } from "../../utils/turmaColors";
 import { isSafeUrl } from "../../utils/isSafeUrl";
 import { LIMITES } from "../../utils/validateProjeto";
 

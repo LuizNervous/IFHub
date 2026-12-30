@@ -7,7 +7,7 @@ import { IFPR_CAMPUS_URL, AUTOR_CURRICULO_URL } from "../../data/links";
 import Button from "../ui/Button";
 import Tag from "../ui/Tag";
 import RollingNumber from "../ui/RollingNumber";
-import { getTurmaColor } from "../ui/FilterBar";
+import { getTurmaColor } from "../../utils/turmaColors";
 
 /* ---------- Peça reutilizável: cabeçalho de capítulo ---------- */
 function Capitulo({ numeral, title, children }) {
@@ -271,7 +271,7 @@ export function CapNumeros({ isActive = true }) {
                   return (
                     <li key={turma}>
                       <Link
-                        to={`/?turma=${encodeURIComponent(turma)}`}
+                        to={`/projetos?turma=${encodeURIComponent(turma)}`}
                         className="stats-bar"
                         style={{ "--bar-color": color }}
                         title={`Ver projetos da turma ${turma}`}
@@ -309,9 +309,9 @@ export function CapNumeros({ isActive = true }) {
 
 /* ---------- Spread 3, esquerda: Cap. V ---------- */
 const STEPS = [
-  { title: "Escolha a turma", text: "Use o filtro para ver os projetos de cada ano." },
-  { title: "Conheça o projeto", text: "Em “Saiba mais”, veja integrantes e destaques." },
-  { title: "Visite o site", text: "Clique no card para abrir o projeto de verdade." },
+  { title: "Escolha a turma ou stack", text: "Use os filtros do acervo para navegar por turma ou tecnologia." },
+  { title: "Abra a ficha completa", text: "Veja integrantes, orientador, tecnologias e destaques do trabalho." },
+  { title: "Visite o projeto ao vivo", text: "Acesse o site publicado ou o código no repositório em um clique." },
 ];
 
 export function CapComoFunciona() {
@@ -343,7 +343,7 @@ export function PaginaFinal({ onRestart }) {
       </p>
 
       <div className="ending__actions">
-        <Button to="/#projetos" variant="primary">Explorar projetos</Button>
+        <Button to="/projetos" variant="primary">Explorar acervo</Button>
         <Button variant="ghost" onClick={onRestart}>Reler o livro</Button>
       </div>
     </div>

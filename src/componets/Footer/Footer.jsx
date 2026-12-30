@@ -10,7 +10,7 @@ import Logo from "../ui/Logo";
 import "./Footer.css";
 
 const FOOTER_LINKS = [
-  { label: "Acervo", to: "/#projetos" },
+  { label: "Acervo", to: "/projetos" },
   { label: "O livro do projeto", to: "/sobre" },
   { label: "Cadastrar projeto", to: "/adicionar-site" },
   { label: "Site do IFPR", href: IFPR_CAMPUS_URL },
@@ -84,8 +84,8 @@ function Footer() {
               onClick={handleToggleSound}
               title={
                 soundOn
-                  ? "Desativar sons sutis de interface"
-                  : "Ativar sons sutis de interface (Modo Laboratório)"
+                  ? "Desativar sons sutis de interface do IFHub"
+                  : "Ativar sons sutis de interface do IFHub"
               }
             >
               {soundOn ? (

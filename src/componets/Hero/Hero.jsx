@@ -1,8 +1,10 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { Link } from "react-router-dom";
 import { motion, useScroll, useTransform } from "motion/react";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { IFPR_CAMPUS_URL } from "../../data/links";
 import Button from "../ui/Button";
+import RollingNumber from "../ui/RollingNumber";
 import GridGlow from "./GridGlow";
 import "./Hero.css";
 
@@ -16,7 +18,7 @@ const SECRET_MESSAGES = [
   "Turma após turma, transformando horas de laboratório em código vivo",
 ];
 
-function Hero() {
+function Hero({ stats = null }) {
   const prefersReducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const [text, setText] = useState(SUBTITLE_TEXT);
   const [easterEggActive, setEasterEggActive] = useState(false);
@@ -35,6 +37,16 @@ function Hero() {
   const contentY = useTransform(scrollYProgress, [0, 1], [0, 56]);
   const contentScale = useTransform(scrollYProgress, [0, 1], [1, 0.93]);
   const contentOpacity = useTransform(scrollYProgress, [0, 0.85], [1, 0.15]);
+  const cueOpacity = useTransform(scrollYProgress, [0, 0.22], [1, 0]);
+
+  const handleScrollToVitrine = () => {
+    const target = document.getElementById("vitrine");
+    if (!target) return;
+    target.scrollIntoView({
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+      block: "start",
+    });
+  };
 
   const runScramble = useCallback(
     (targetText, duration = 1400) => {
@@ -197,12 +209,41 @@ function Hero() {
         </p>
 
         <div className="hero__actions">
-          <Button to="/#projetos" variant="primary" magnetic>
-            Explorar projetos
+          <Button to="/projetos" variant="primary" magnetic>
+            Explorar acervo
           </Button>
-          <Button to="/sobre" variant="ghost" magnetic>
-            Saiba mais
+          <Button to="/adicionar-site" variant="ghost" magnetic>
+            Cadastrar projeto
           </Button>
+        </div>
+
+        <div className="hero__metrics" aria-label="Resumo do acervo">
+          {stats ? (
+            <Link to="/projetos" className="hero__metrics-pill">
+              <span className="hero__metric">
+                <strong>
+                  <RollingNumber value={stats.projetos} />
+                </strong>{" "}
+                {stats.projetos === 1 ? "projeto" : "projetos"}
+              </span>
+              <span className="hero__metric-sep" aria-hidden="true">·</span>
+              <span className="hero__metric">
+                <strong>
+                  <RollingNumber value={stats.turmas} />
+                </strong>{" "}
+                {stats.turmas === 1 ? "turma" : "turmas"}
+              </span>
+              <span className="hero__metric-sep" aria-hidden="true">·</span>
+              <span className="hero__metric">
+                <strong>
+                  <RollingNumber value={stats.tecnologias} />
+                </strong>{" "}
+                {stats.tecnologias === 1 ? "tecnologia" : "tecnologias"}
+              </span>
+            </Link>
+          ) : (
+            <span className="hero__metrics-placeholder" aria-hidden="true" />
+          )}
         </div>
 
         {easterEggActive && (
@@ -230,6 +271,17 @@ function Hero() {
           </div>
         )}
       </motion.div>
+
+      <motion.button
+        type="button"
+        className="hero__scroll-cue"
+        style={prefersReducedMotion ? undefined : { opacity: cueOpacity }}
+        onClick={handleScrollToVitrine}
+        aria-label="Rolar para a vitrine de projetos em órbita"
+      >
+        <span>Destaques em órbita</span>
+        <span className="hero__scroll-arrow" aria-hidden="true">↓</span>
+      </motion.button>
     </section>
   );
 }

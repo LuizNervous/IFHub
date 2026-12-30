@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { deletarProjetoAdmin, editarProjetoAdmin } from "../services/adminProjetosService";
+import { invalidarCacheProjetos } from "../services/projetosService";
 
 const STATUS = ["pendente", "aprovado", "rejeitado"];
 
@@ -53,8 +54,11 @@ export function usePainel(statusFiltro) {
   }, [statusFiltro]);
 
   useEffect(() => {
-    carregar();
-    carregarContagens();
+    const timer = setTimeout(() => {
+      carregar();
+      carregarContagens();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [carregar, carregarContagens]);
 
   const moderar = async (projetoId, acao, motivo = null) => {
@@ -64,17 +68,20 @@ export function usePainel(statusFiltro) {
       p_motivo: motivo,
     });
     if (error) throw new Error(traduzirErro(error.message));
+    invalidarCacheProjetos();
     setProjetos((anterior) => anterior.filter((p) => p.id !== projetoId));
     carregarContagens();
   };
 
   const editar = async (projetoId, payload, novaImagemBlob = null) => {
     await editarProjetoAdmin(projetoId, payload, novaImagemBlob);
+    invalidarCacheProjetos();
     await Promise.all([carregar(), carregarContagens()]);
   };
 
   const deletar = async (projetoId) => {
     await deletarProjetoAdmin(projetoId);
+    invalidarCacheProjetos();
     setProjetos((anterior) => anterior.filter((p) => p.id !== projetoId));
     carregarContagens();
   };

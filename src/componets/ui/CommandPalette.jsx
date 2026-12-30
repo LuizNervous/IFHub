@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { listarProjetos, listarTurmas } from "../../services/projetosService";
 import { projects as fallbackProjects, TURMAS as fallbackTurmas } from "../../data/sites";
-import { getTurmaColor } from "./FilterBar";
+import { getTurmaColor } from "../../utils/turmaColors";
 import { getTechColor } from "../../data/technologies";
 import { isLabSoundEnabled, subscribeLabSound, toggleLabSound } from "../../utils/labSound";
 import "./CommandPalette.css";
@@ -100,11 +100,8 @@ function CommandPalette({ open, onClose }) {
 
   const triggerShuffleFromAnywhere = useCallback(() => {
     handleClose();
-    if (location.pathname !== "/") {
-      navigate("/#projetos");
-      window.setTimeout(() => {
-        window.dispatchEvent(new CustomEvent("ifhub:shuffle-project"));
-      }, 260);
+    if (location.pathname !== "/projetos") {
+      navigate("/projetos", { state: { autoShuffle: true } });
     } else {
       window.dispatchEvent(new CustomEvent("ifhub:shuffle-project"));
     }
@@ -142,6 +139,19 @@ function CommandPalette({ open, onClose }) {
     const termo = normalizar(query.trim());
 
     const quickActions = [
+      {
+        id: "action-catalog",
+        group: "Ações rápidas",
+        title: "Abrir acervo completo de projetos",
+        subtitle: "Filtrar por turma, tecnologia ou pesquisar tudo",
+        badge: "/projetos",
+        color: "var(--color-sky)",
+        keywords: "projetos acervo estante explorar todos catalogo",
+        onSelect: () => {
+          handleClose();
+          navigate("/projetos");
+        },
+      },
       {
         id: "action-shuffle",
         group: "Ações rápidas",
@@ -228,7 +238,7 @@ function CommandPalette({ open, onClose }) {
         color: getTurmaColor(p.turma),
         onSelect: () => {
           handleClose();
-          navigate(`/?projeto=${encodeURIComponent(p.id)}`);
+          navigate(`/projetos?projeto=${encodeURIComponent(p.id)}`);
         },
       }));
 
@@ -248,7 +258,7 @@ function CommandPalette({ open, onClose }) {
         color: getTurmaColor(t),
         onSelect: () => {
           handleClose();
-          navigate(`/?turma=${encodeURIComponent(t)}`);
+          navigate(`/projetos?turma=${encodeURIComponent(t)}`);
         },
       }));
 
@@ -264,7 +274,7 @@ function CommandPalette({ open, onClose }) {
         color: getTechColor(t.name),
         onSelect: () => {
           handleClose();
-          navigate(`/?tech=${encodeURIComponent(t.name)}`);
+          navigate(`/projetos?tech=${encodeURIComponent(t.name)}`);
         },
       }));
 

@@ -3,7 +3,6 @@ import { Outlet } from "react-router-dom";
 import Header from "../Header/Header";
 import Footer from "../Footer/Footer";
 import CommandPalette from "../ui/CommandPalette";
-import ScrollManager from "./ScrollManager";
 
 function Layout() {
   const [commandOpen, setCommandOpen] = useState(false);
@@ -22,9 +21,11 @@ function Layout() {
 
   return (
     <>
-      <ScrollManager />
+      <a href="#conteudo-principal" className="skip-link">
+        Pular para o conteúdo principal
+      </a>
       <Header onOpenCommandPalette={() => setCommandOpen(true)} />
-      <main>
+      <main id="conteudo-principal" tabIndex={-1}>
         <Outlet />
       </main>
       <Footer />

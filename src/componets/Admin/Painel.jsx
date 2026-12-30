@@ -1,10 +1,18 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Logo from "../ui/Logo";
 import Button from "../ui/Button";
 import ModeracaoCard from "./ModeracaoCard";
 import EditarProjetoModal from "./EditarProjetoModal";
 import { usePainel } from "../../hooks/usePainel";
 import { useOpcoesProjeto } from "../../hooks/useOpcoesProjeto";
+import { usePageTitle } from "../../hooks/usePageTitle";
+
+function normalizarBusca(texto = "") {
+  return String(texto)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
 
 // As três "gavetas" do painel. Cada uma é também um botão-aba com o contador.
 const ABAS = [
@@ -21,13 +29,33 @@ const VAZIO = {
 
 // Só é montado quando o AuthGuard confirma "admin": os dados nem são pedidos antes disso.
 function Painel({ usuario, onSair }) {
+  usePageTitle("Painel Administrativo");
   const [aba, setAba] = useState("pendente");
+  const [busca, setBusca] = useState("");
   const [projetoEditando, setProjetoEditando] = useState(null);
   const [avisoSucesso, setAvisoSucesso] = useState("");
   const timerAvisoRef = useRef(null);
 
   const { projetos, carga, contagens, carregar, moderar, editar, deletar } = usePainel(aba);
   const opcoes = useOpcoesProjeto();
+
+  const projetosFiltrados = useMemo(() => {
+    const termo = normalizarBusca(busca.trim());
+    if (!termo) return projetos;
+    return projetos.filter((p) => {
+      const texto = [
+        p.titulo,
+        p.descricao,
+        p.orientador,
+        p.turmas?.nome,
+        ...(p.integrantes || []).flatMap((i) => [i.nome, i.funcao]),
+        ...(p.projeto_tecnologias || []).map((pt) => pt.tecnologias?.nome),
+      ]
+        .filter(Boolean)
+        .join(" ");
+      return normalizarBusca(texto).includes(termo);
+    });
+  }, [projetos, busca]);
 
   useEffect(
     () => () => {
@@ -111,6 +139,52 @@ function Painel({ usuario, onSair }) {
           )}
 
           <section id="painel-lista" role="tabpanel" aria-labelledby={`aba-${aba}`} className="admin-lista">
+            {carga === "ok" && projetos.length > 0 && (
+              <div className="admin-search-bar">
+                <div className="admin-search">
+                  <svg
+                    className="admin-search__icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.3-4.3" />
+                  </svg>
+                  <input
+                    type="search"
+                    className="admin-search__input"
+                    value={busca}
+                    onChange={(e) => setBusca(e.target.value)}
+                    placeholder="Buscar por projeto, turma, aluno, orientador ou tecnologia…"
+                    aria-label="Filtrar projetos desta aba"
+                  />
+                  {busca && (
+                    <button
+                      type="button"
+                      className="admin-search__clear"
+                      aria-label="Limpar busca"
+                      onClick={() => setBusca("")}
+                    >
+                      ×
+                    </button>
+                  )}
+                </div>
+                {busca.trim() && (
+                  <p className="admin-search__count" role="status">
+                    {projetosFiltrados.length} de {projetos.length}{" "}
+                    {projetos.length === 1 ? "projeto" : "projetos"}
+                  </p>
+                )}
+              </div>
+            )}
+
             {aba === "pendente" && projetos.length > 0 && (
               <p className="admin-dica">
                 Dica: os links abrem em nova aba. Desconfie de endereços estranhos e não informe dados pessoais em sites de terceiros.
@@ -128,8 +202,17 @@ function Painel({ usuario, onSair }) {
 
             {carga === "ok" && projetos.length === 0 && <p className="admin-estado">{VAZIO[aba]}</p>}
 
+            {carga === "ok" && projetos.length > 0 && projetosFiltrados.length === 0 && (
+              <div className="admin-estado">
+                <p>Nenhum projeto encontrado para “{busca.trim()}”.</p>
+                <Button variant="ghost" size="sm" onClick={() => setBusca("")}>
+                  Limpar busca
+                </Button>
+              </div>
+            )}
+
             {carga === "ok" &&
-              projetos.map((p) => (
+              projetosFiltrados.map((p) => (
                 <ModeracaoCard
                   key={p.id}
                   projeto={p}

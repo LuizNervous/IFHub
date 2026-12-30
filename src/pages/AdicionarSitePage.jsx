@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { usePageTitle } from "../hooks/usePageTitle";
 import { useProjetoForm } from "../hooks/useProjetoForm";
 import { useOpcoesProjeto } from "../hooks/useOpcoesProjeto";
 import ProjetoForm from "../componets/AdicionarSite/ProjetoForm";
@@ -14,6 +15,7 @@ const ETAPAS = [
 
 // A página só MONTA as peças. A lógica mora nos hooks; o visual, nos componentes.
 function AdicionarSitePage() {
+  usePageTitle("Cadastrar Projeto");
   const form = useProjetoForm();
   const opcoes = useOpcoesProjeto();
   const [activeSection, setActiveSection] = useState(null);

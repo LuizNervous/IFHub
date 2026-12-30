@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
 import {
   alternarCurtida,
@@ -8,6 +8,7 @@ import {
   listarTurmas,
 } from "../../services/projetosService";
 import { getTechColor } from "../../data/technologies";
+import { getTurmaColor } from "../../utils/turmaColors";
 import { IFPR_CAMPUS_URL } from "../../data/links";
 import FilterBar from "../ui/FilterBar";
 import AddSiteButton from "../ui/AddSiteButton";
@@ -18,6 +19,7 @@ import ProjetoIndexList from "./ProjetoIndexList";
 import ProjetoModal from "./ProjetoModal";
 import AddSiteCard from "./AddSiteCard";
 import { playLike, playScanStep, playTick, playWinChime } from "../../utils/labSound";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import "./ProjetosSection.css";
 import { projects as fallbackProjects, TURMAS as fallbackTurmas } from "../../data/sites";
 
@@ -26,7 +28,17 @@ const SORT_RECENT = "recentes";
 const SORT_LIKES = "curtidos";
 const VIEW_GRID = "grid";
 const VIEW_INDEX = "index";
+const VIEW_MODE_STORAGE_KEY = "ifhub_view_mode";
 const SKELETON_ITEMS = [0, 1, 2];
+
+function lerModoVisualizacaoSalvo() {
+  try {
+    const salvo = localStorage.getItem(VIEW_MODE_STORAGE_KEY);
+    return salvo === VIEW_INDEX ? VIEW_INDEX : VIEW_GRID;
+  } catch {
+    return VIEW_GRID;
+  }
+}
 const GRID_LAYOUT_ID_PREFIX = "acervo";
 const TITLE_WORDS = ["Acervo", "de", "Projetos"];
 const REVEAL_EASE = [0.22, 1, 0.36, 1];
@@ -82,15 +94,19 @@ function ProjetoCardSkeleton() {
   );
 }
 
-function ProjetosSection() {
+function ProjetosSection({ asPage = false }) {
   const prefersReducedMotion = useReducedMotion();
+  const isThreeCols = useMediaQuery("(min-width: 1120px)");
+  const isTwoCols = useMediaQuery("(min-width: 740px)");
+  const gridCols = isThreeCols ? 3 : isTwoCols ? 2 : 1;
+  const location = useLocation();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [projects, setProjects] = useState([]);
   const [turmas, setTurmas] = useState([]);
   const [likedIds, setLikedIds] = useState(() => new Set());
   const [status, setStatus] = useState("loading"); // "loading" | "error" | "ready"
-  const [sortBy, setSortBy] = useState(SORT_RECENT);
-  const [viewMode, setViewMode] = useState(VIEW_GRID);
+  const [viewMode, setViewMode] = useState(lerModoVisualizacaoSalvo);
   const [reloadTick, setReloadTick] = useState(0);
   const [modalNavDirection, setModalNavDirection] = useState("none");
   const [roulette, setRoulette] = useState({ activeId: null, phase: "idle" }); // "idle" | "scanning" | "winner"
@@ -103,6 +119,7 @@ function ProjetosSection() {
   const cardNodesRef = useRef(new Map());
   const rouletteTimersRef = useRef([]);
   const initialScrollHandledRef = useRef(false);
+  const autoShuffleHandledRef = useRef(false);
   const searchTimerRef = useRef(null);
   const [shuffleTick, setShuffleTick] = useState(0);
 
@@ -126,6 +143,7 @@ function ProjetosSection() {
   const techParam = searchParams.get("tech") || "";
   const queryParam = searchParams.get("q") || "";
   const projetoParam = searchParams.get("projeto");
+  const sortBy = searchParams.get("ordem") === SORT_LIKES ? SORT_LIKES : SORT_RECENT;
 
   const [searchInput, setSearchInput] = useState(queryParam);
   const [prevQueryParam, setPrevQueryParam] = useState(queryParam);
@@ -147,11 +165,12 @@ function ProjetosSection() {
     let cancelado = false;
 
     async function carregar() {
+      const force = reloadTick > 0;
       try {
         const [listaProjetos, listaTurmas, curtidas] = await Promise.all([
-          listarProjetos(),
-          listarTurmas(),
-          listarCurtidasVisitante().catch(() => []),
+          listarProjetos({ force }),
+          listarTurmas({ force }),
+          listarCurtidasVisitante({ force }).catch(() => []),
         ]);
         if (cancelado) return;
 
@@ -186,16 +205,16 @@ function ProjetosSection() {
     setReloadTick((n) => n + 1);
   };
 
-  // Se o visitante entrou direto por um link filtrado (ex.: /?turma=IIW25 ou /?tech=React),
-  // rola suavemente até a estante quando os dados terminam de carregar.
+  // Se o visitante entrou em uma âncora da home com filtro (modo embutido), rola até a estante.
+  // Quando renderizada como página dedicada (/projetos), a estante já abre no topo.
   useEffect(() => {
-    if (status !== "ready" || initialScrollHandledRef.current) return;
+    if (asPage || status !== "ready" || initialScrollHandledRef.current) return;
     initialScrollHandledRef.current = true;
 
     if ((turmaParam || techParam || queryParam) && !projetoParam) {
       sectionRef.current?.scrollIntoView({ behavior: "smooth" });
     }
-  }, [status, turmaParam, techParam, queryParam, projetoParam]);
+  }, [asPage, status, turmaParam, techParam, queryParam, projetoParam]);
 
   const updateParams = useCallback(
     (mutator) => {
@@ -329,6 +348,22 @@ function ProjetosSection() {
     [cancelRoulette, updateParams]
   );
 
+  const handleSelectPerson = useCallback(
+    (personName) => {
+      cancelRoulette();
+      setHoveredTech("");
+      if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+      setSearchInput(personName);
+      updateParams((next) => {
+        next.delete("projeto");
+        next.delete("turma");
+        next.delete("tech");
+        next.set("q", personName);
+      });
+    },
+    [cancelRoulette, updateParams]
+  );
+
   const handleClearAllFilters = () => {
     cancelRoulette();
     if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
@@ -424,7 +459,10 @@ function ProjetosSection() {
     if (nextSort === sortBy) return;
     playTick();
     cancelRoulette();
-    setSortBy(nextSort);
+    updateParams((next) => {
+      if (nextSort === SORT_LIKES) next.set("ordem", SORT_LIKES);
+      else next.delete("ordem");
+    });
   };
 
   const handleSelectView = (nextView) => {
@@ -432,6 +470,11 @@ function ProjetosSection() {
     playTick();
     cancelRoulette();
     setViewMode(nextView);
+    try {
+      localStorage.setItem(VIEW_MODE_STORAGE_KEY, nextView);
+    } catch {
+      // ignora em navegação privada sem storage
+    }
   };
 
   const count = visibleProjects.length;
@@ -549,11 +592,13 @@ function ProjetosSection() {
     updateParams,
   ]);
 
-  // Permite disparar a roleta a partir da Palete de Comandos (Ctrl+K)
+  // Permite disparar a roleta a partir da Palete de Comandos (Ctrl+K) ou página 404
   useEffect(() => {
     const handleExternalShuffle = () => {
       if (status !== "ready" || orderedProjects.length === 0) return;
-      sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (!asPage) {
+        sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
       window.setTimeout(() => {
         handleShuffle();
       }, 120);
@@ -561,7 +606,24 @@ function ProjetosSection() {
 
     window.addEventListener("ifhub:shuffle-project", handleExternalShuffle);
     return () => window.removeEventListener("ifhub:shuffle-project", handleExternalShuffle);
-  }, [status, orderedProjects.length, handleShuffle]);
+  }, [asPage, status, orderedProjects.length, handleShuffle]);
+
+  // Se chegou em /projetos via navegação pedindo sorteio (ex.: Ctrl+K ou 404), dispara assim que carregar
+  useEffect(() => {
+    if (!location.state?.autoShuffle) {
+      autoShuffleHandledRef.current = false;
+      return;
+    }
+    if (status !== "ready" || orderedProjects.length === 0 || autoShuffleHandledRef.current) {
+      return;
+    }
+    autoShuffleHandledRef.current = true;
+    navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+    const timer = window.setTimeout(() => {
+      handleShuffle();
+    }, 140);
+    return () => clearTimeout(timer);
+  }, [location.state, location.pathname, location.search, navigate, status, orderedProjects.length, handleShuffle]);
 
   // Lista que o modal folheia com ← / → (acompanha exatamente a ordem visível na estante).
   const isActiveInVisibleGrid = useMemo(() => {
@@ -606,13 +668,14 @@ function ProjetosSection() {
 
   const isRouletteRunning = roulette.phase !== "idle";
   const hoveredTechNorm = normalizar(hoveredTech);
+  const HeadingTag = asPage ? "h1" : "h2";
 
   return (
     <LayoutGroup id="acervo-projetos">
       <section
         id="projetos"
         ref={sectionRef}
-        className="projects"
+        className={`projects ${asPage ? "projects--page" : ""}`}
         aria-labelledby="projects-title"
       >
         <div className="projects__container">
@@ -622,8 +685,24 @@ function ProjetosSection() {
             whileInView="visible"
             viewport={{ once: true, amount: 0.25 }}
           >
+            {asPage && (
+              <motion.p
+                className="projects__eyebrow"
+                variants={{
+                  hidden: { opacity: 0, y: 10 },
+                  visible: {
+                    opacity: 1,
+                    y: 0,
+                    transition: { duration: 0.42, ease: REVEAL_EASE },
+                  },
+                }}
+              >
+                IFPR · Estante completa de Informática
+              </motion.p>
+            )}
+
             <div className="projects__heading-row">
-              <h2 id="projects-title" className="projects__title" aria-label="Acervo de Projetos">
+              <HeadingTag id="projects-title" className="projects__title" aria-label="Acervo de Projetos">
                 {TITLE_WORDS.map((word, index) => (
                   <span key={word} className="projects__title-mask" aria-hidden="true">
                     <motion.span
@@ -646,7 +725,7 @@ function ProjetosSection() {
                     </motion.span>
                   </span>
                 ))}
-              </h2>
+              </HeadingTag>
               <motion.p
                 className="projects__catalog-meta"
                 aria-live="polite"
@@ -724,22 +803,24 @@ function ProjetosSection() {
               , reunidos em uma estante aberta.
             </motion.p>
 
-            <motion.div
-              className="projects__cta"
-              variants={{
-                hidden: { opacity: 0, y: 18 },
-                visible: {
-                  opacity: 1,
-                  y: 0,
-                  transition: { duration: 0.52, delay: 0.3, ease: REVEAL_EASE },
-                },
-              }}
-            >
-              <AddSiteButton variant="large" />
-              <span className="projects__cta-hint">
-                Leva poucos minutos · revisado antes de ir ao ar
-              </span>
-            </motion.div>
+            {!asPage && (
+              <motion.div
+                className="projects__cta"
+                variants={{
+                  hidden: { opacity: 0, y: 18 },
+                  visible: {
+                    opacity: 1,
+                    y: 0,
+                    transition: { duration: 0.52, delay: 0.3, ease: REVEAL_EASE },
+                  },
+                }}
+              >
+                <AddSiteButton variant="large" />
+                <span className="projects__cta-hint">
+                  Leva poucos minutos · revisado antes de ir ao ar
+                </span>
+              </motion.div>
+            )}
           </motion.header>
 
         <div className="projects__controls">
@@ -1048,27 +1129,49 @@ function ProjetosSection() {
             </div>
           </div>
 
-          {selectedTech && (
+          {hasAnyFilter && (
             <div className="projects__active-filters" aria-label="Filtros ativos">
-              <span className="projects__active-label">Tecnologia:</span>
-              <Tag
-                color={getTechColor(selectedTech)}
-                active
-                onClick={() => handleSelectTech(selectedTech)}
-                title={`Remover filtro ${selectedTech}`}
-              >
-                {selectedTech}
-                <span className="projects__tag-x" aria-hidden="true">×</span>
-              </Tag>
-              {hasAnyFilter && (
-                <button
-                  type="button"
-                  className="projects__reset-link"
-                  onClick={handleClearAllFilters}
+              <span className="projects__active-label">Filtros ativos:</span>
+              {selectedTurma !== ALL && (
+                <Tag
+                  color={getTurmaColor(selectedTurma)}
+                  active
+                  onClick={() => handleSelectTurma(ALL)}
+                  title={`Remover filtro da turma ${selectedTurma}`}
                 >
-                  Limpar filtros
-                </button>
+                  {selectedTurma}
+                  <span className="projects__tag-x" aria-hidden="true">×</span>
+                </Tag>
               )}
+              {selectedTech && (
+                <Tag
+                  color={getTechColor(selectedTech)}
+                  active
+                  onClick={() => handleSelectTech(selectedTech)}
+                  title={`Remover filtro ${selectedTech}`}
+                >
+                  {selectedTech}
+                  <span className="projects__tag-x" aria-hidden="true">×</span>
+                </Tag>
+              )}
+              {searchInput.trim() && (
+                <Tag
+                  color="var(--color-sky)"
+                  active
+                  onClick={handleClearSearch}
+                  title={`Remover busca "${searchInput.trim()}"`}
+                >
+                  “{searchInput.trim()}”
+                  <span className="projects__tag-x" aria-hidden="true">×</span>
+                </Tag>
+              )}
+              <button
+                type="button"
+                className="projects__reset-link"
+                onClick={handleClearAllFilters}
+              >
+                Limpar filtros
+              </button>
             </div>
           )}
         </div>
@@ -1168,46 +1271,30 @@ function ProjetosSection() {
                         ? "match"
                         : "dimmed"
                       : null;
-                  const rowDelay = prefersReducedMotion
-                    ? 0
-                    : isFeatured
-                      ? 0.04
-                      : (index % 3) * 0.08;
+                  const gridIndex = featuredId && !isFeatured ? index - 1 : index;
+                  const revealDelay =
+                    prefersReducedMotion || isFeatured || gridCols <= 1
+                      ? 0
+                      : (gridIndex % gridCols) * 0.055;
                   return (
                     <motion.li
                       key={project.id}
                       ref={(node) => registerCardNode(project.id, node)}
                       layout="position"
-                      initial={
-                        prefersReducedMotion
-                          ? { opacity: 1 }
-                          : { opacity: 0, y: 36, scale: 0.95, filter: "blur(5px)" }
-                      }
-                      whileInView={{
-                        opacity: 1,
-                        y: 0,
-                        scale: 1,
-                        filter: "blur(0px)",
-                      }}
-                      viewport={{ once: true, amount: 0.1 }}
                       exit={{
                         opacity: 0,
-                        scale: 0.95,
+                        scale: 0.96,
                         transition: { duration: 0.18, ease: [0.4, 0, 1, 1] },
                       }}
                       transition={{
                         layout: GRID_LAYOUT_SPRING,
-                        opacity: { duration: 0.5, delay: rowDelay, ease: REVEAL_EASE },
-                        y: { duration: 0.56, delay: rowDelay, ease: REVEAL_EASE },
-                        scale: { duration: 0.54, delay: rowDelay, ease: REVEAL_EASE },
-                        filter: { duration: 0.46, delay: rowDelay, ease: REVEAL_EASE },
                       }}
                       className={`projects__grid-item ${isFeatured ? "projects__grid-item--featured" : ""}`}
                     >
                       <ProjetoCard
                         project={project}
                         liked={likedIds.has(project.id)}
-                        onToggleLike={() => handleToggleLike(project.id)}
+                        onToggleLike={handleToggleLike}
                         onOpenDetails={handleOpenProject}
                         isModalOpen={activeProject?.id === project.id}
                         onSelectTag={handleSelectTech}
@@ -1217,6 +1304,8 @@ function ProjetosSection() {
                         layoutIdPrefix={GRID_LAYOUT_ID_PREFIX}
                         rouletteStatus={rouletteStatus}
                         techPreviewState={techPreviewState}
+                        revealOnScroll
+                        revealDelay={revealDelay}
                       />
                     </motion.li>
                   );
@@ -1226,29 +1315,22 @@ function ProjetosSection() {
                   <motion.li
                     key="__add-site-card__"
                     layout="position"
-                    initial={
-                      prefersReducedMotion
-                        ? { opacity: 1 }
-                        : { opacity: 0, y: 36, scale: 0.95, filter: "blur(5px)" }
-                    }
-                    whileInView={{
-                      opacity: 1,
-                      y: 0,
-                      scale: 1,
-                      filter: "blur(0px)",
-                    }}
-                    viewport={{ once: true, amount: 0.1 }}
-                    exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.16 } }}
+                    exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.16 } }}
                     transition={{
                       layout: GRID_LAYOUT_SPRING,
-                      opacity: { duration: 0.5, delay: 0.08, ease: REVEAL_EASE },
-                      y: { duration: 0.56, delay: 0.08, ease: REVEAL_EASE },
-                      scale: { duration: 0.54, delay: 0.08, ease: REVEAL_EASE },
-                      filter: { duration: 0.46, delay: 0.08, ease: REVEAL_EASE },
                     }}
                     className="projects__grid-item"
                   >
-                    <AddSiteCard />
+                    <AddSiteCard
+                      revealOnScroll
+                      revealDelay={
+                        prefersReducedMotion || gridCols <= 1
+                          ? 0
+                          : ((featuredId ? orderedProjects.length - 1 : orderedProjects.length) %
+                              gridCols) *
+                            0.055
+                      }
+                    />
                   </motion.li>
                 )}
               </AnimatePresence>
@@ -1265,6 +1347,7 @@ function ProjetosSection() {
               liked={likedIds.has(activeProject.id)}
               onToggleLike={() => handleToggleLike(activeProject.id)}
               onSelectTag={handleSelectTech}
+              onSelectPerson={handleSelectPerson}
               activeTag={selectedTech}
               onPrev={modalList.length > 1 ? () => navigateModal(-1) : undefined}
               onNext={modalList.length > 1 ? () => navigateModal(1) : undefined}

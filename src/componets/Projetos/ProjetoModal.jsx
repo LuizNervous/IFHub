@@ -61,6 +61,7 @@ function ProjetoModal({
   liked,
   onToggleLike,
   onSelectTag,
+  onSelectPerson,
   activeTag = "",
   onPrev,
   onNext,
@@ -393,7 +394,7 @@ function ProjetoModal({
 
   const handleCopyShareLink = async () => {
     if (id == null) return;
-    const shareUrl = `${window.location.origin}/?projeto=${encodeURIComponent(id)}`;
+    const shareUrl = `${window.location.origin}/projetos?projeto=${encodeURIComponent(id)}`;
     try {
       await copiarTexto(shareUrl);
       playSuccess();
@@ -409,6 +410,21 @@ function ProjetoModal({
     if (!onSelectTag) return;
     onSelectTag(tag);
   };
+
+  const handlePersonClick = (name) => {
+    if (!onSelectPerson || !name) return;
+    onSelectPerson(name);
+  };
+
+  // Atualiza o título da aba enquanto a ficha do projeto está aberta
+  useEffect(() => {
+    if (!title) return undefined;
+    const prevTitleDoc = document.title;
+    document.title = `${title} · IFHub`;
+    return () => {
+      document.title = prevTitleDoc;
+    };
+  }, [title]);
 
   const canPlayEnter = !exitDir && !isDragging && !isSnapping && !hasInteracted;
 
@@ -549,13 +565,33 @@ function ProjetoModal({
                           className="modal__member modal__stagger-item"
                           style={{ "--stagger-index": index }}
                         >
-                          <span className="modal__avatar" aria-hidden="true">
-                            {getInitials(member.name)}
-                          </span>
-                          <span>
-                            <span className="modal__member-name">{member.name}</span>
-                            <span className="modal__member-role">{member.role}</span>
-                          </span>
+                          {onSelectPerson ? (
+                            <button
+                              type="button"
+                              className="modal__member-btn"
+                              onClick={() => handlePersonClick(member.name)}
+                              title={`Ver projetos de ${member.name}`}
+                            >
+                              <span className="modal__avatar" aria-hidden="true">
+                                {getInitials(member.name)}
+                              </span>
+                              <span className="modal__member-copy">
+                                <span className="modal__member-name">{member.name}</span>
+                                <span className="modal__member-role">{member.role}</span>
+                              </span>
+                              <span className="modal__member-arrow" aria-hidden="true">→</span>
+                            </button>
+                          ) : (
+                            <>
+                              <span className="modal__avatar" aria-hidden="true">
+                                {getInitials(member.name)}
+                              </span>
+                              <span>
+                                <span className="modal__member-name">{member.name}</span>
+                                <span className="modal__member-role">{member.role}</span>
+                              </span>
+                            </>
+                          )}
                         </li>
                       ))}
                     </ul>
@@ -564,7 +600,19 @@ function ProjetoModal({
                         className="modal__advisor modal__stagger-item"
                         style={{ "--stagger-index": members.length }}
                       >
-                        Orientação: <strong>{advisor}</strong>
+                        Orientação:{" "}
+                        {onSelectPerson ? (
+                          <button
+                            type="button"
+                            className="modal__advisor-btn"
+                            onClick={() => handlePersonClick(advisor)}
+                            title={`Ver projetos orientados por ${advisor}`}
+                          >
+                            {advisor}
+                          </button>
+                        ) : (
+                          <strong>{advisor}</strong>
+                        )}
                       </p>
                     )}
                   </section>

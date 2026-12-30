@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, useReducedMotion } from "motion/react";
+import { usePageTitle } from "../hooks/usePageTitle";
 import GridGlow from "../componets/Hero/GridGlow";
 import Button from "../componets/ui/Button";
 import { playTick } from "../utils/labSound";
@@ -10,6 +11,7 @@ const CODE_CHARS = ["4", "0", "4"];
 const LAB_GLYPHS = "01#$<>/?*";
 
 function NotFoundPage() {
+  usePageTitle("Página não encontrada");
   const navigate = useNavigate();
   const prefersReducedMotion = useReducedMotion();
   const [digits, setDigits] = useState(CODE_CHARS);
@@ -50,10 +52,7 @@ function NotFoundPage() {
   const handleDiscoverRandom = () => {
     playTick();
     setPulseTick((n) => n + 1);
-    navigate("/#projetos");
-    window.setTimeout(() => {
-      window.dispatchEvent(new CustomEvent("ifhub:shuffle-project"));
-    }, 260);
+    navigate("/projetos", { state: { autoShuffle: true } });
   };
 
   return (
@@ -91,7 +90,7 @@ function NotFoundPage() {
         </p>
 
         <div className="not-found__actions">
-          <Button to="/#projetos" variant="primary" magnetic>
+          <Button to="/projetos" variant="primary" magnetic>
             Voltar ao acervo
           </Button>
           <Button variant="ghost" onClick={handleDiscoverRandom}>

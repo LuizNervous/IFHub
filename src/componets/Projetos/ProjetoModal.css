@@ -414,6 +414,51 @@ body:has(.modal-shell) {
   gap: 12px;
 }
 
+.modal__member-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 6px 10px 6px 6px;
+  margin: -6px -10px -6px -6px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  cursor: pointer;
+  transition:
+    background var(--transition),
+    border-color var(--transition),
+    transform 0.2s ease;
+}
+
+.modal__member-btn:hover,
+.modal__member-btn:focus-visible {
+  background: rgba(56, 189, 248, 0.08);
+  border-color: rgba(56, 189, 248, 0.28);
+}
+
+.modal__member-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.modal__member-arrow {
+  font-size: 0.88rem;
+  color: var(--color-sky);
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity var(--transition), transform 0.22s ease;
+}
+
+.modal__member-btn:hover .modal__member-arrow,
+.modal__member-btn:focus-visible .modal__member-arrow {
+  opacity: 1;
+  transform: translateX(0);
+}
+
 .modal__avatar {
   display: grid;
   place-items: center;
@@ -451,6 +496,26 @@ body:has(.modal-shell) {
 .modal__advisor strong {
   color: var(--color-white);
   font-weight: 600;
+}
+
+.modal__advisor-btn {
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-white);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--color-teal) 50%, transparent);
+  text-underline-offset: 3px;
+  cursor: pointer;
+  transition: color var(--transition), text-decoration-color var(--transition);
+}
+
+.modal__advisor-btn:hover,
+.modal__advisor-btn:focus-visible {
+  color: var(--color-teal);
+  text-decoration-color: var(--color-teal);
 }
 
 /* ===== Destaques ===== */

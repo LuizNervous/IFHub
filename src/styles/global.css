@@ -4,7 +4,6 @@
   box-sizing: border-box;
 }
 html {
-  scroll-behavior: smooth;
   scroll-padding-top: calc(var(--header-height) + 16px);
   scrollbar-gutter: stable;
 }
@@ -80,11 +79,67 @@ html,
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  html {
+  html:not(.lenis) {
     scroll-behavior: smooth;
   }
 }
 
 section[id] {
   scroll-margin-top: var(--header-height);
+}
+
+/* ===== Acessibilidade: pular direto para o conteúdo principal ===== */
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 16px;
+  z-index: 999;
+  padding: 10px 18px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--color-black);
+  background: var(--color-teal);
+  border-radius: 999px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  transform: translateY(-160%);
+  transition: transform 0.2s ease;
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
+  outline: 2px solid var(--color-white);
+  outline-offset: 2px;
+}
+
+/* ===== Fallback discreto durante code-splitting de rotas ===== */
+.route-fallback {
+  min-height: calc(100vh - var(--header-height));
+  display: grid;
+  place-items: center;
+  background: var(--color-black);
+}
+
+.route-fallback__spinner {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--color-teal) 35%, transparent);
+  border-top-color: var(--color-sky);
+  animation: route-fallback-spin 0.9s linear infinite;
+}
+
+@keyframes route-fallback-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skip-link {
+    transition: none;
+  }
+
+  .route-fallback__spinner {
+    animation: none;
+  }
 }

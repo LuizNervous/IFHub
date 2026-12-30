@@ -2,7 +2,7 @@ import { useState } from "react";
 import SafeImage from "../ui/SafeImage";
 import Tag from "../ui/Tag";
 import FormField from "../ui/FormField";
-import { getTurmaColor } from "../ui/FilterBar";
+import { getTurmaColor } from "../../utils/turmaColors";
 import { getTechColor } from "../../data/technologies";
 import { isSafeUrl } from "../../utils/isSafeUrl";
 

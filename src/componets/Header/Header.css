@@ -55,13 +55,19 @@
 }
 
 .header__link:hover,
-.header__link:focus-visible {
+.header__link:focus-visible,
+.header__link.is-active {
   color: var(--color-white);
 }
 
 .header__link:hover::after,
-.header__link:focus-visible::after {
+.header__link:focus-visible::after,
+.header__link.is-active::after {
   transform: scaleX(1);
+}
+
+.header__link.is-active::after {
+  background: var(--color-teal);
 }
 
 .header__actions {

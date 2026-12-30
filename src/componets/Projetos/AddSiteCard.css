@@ -1,3 +1,23 @@
+.add-card__reveal {
+  height: 100%;
+}
+
+.add-card__reveal--scroll {
+  --reveal-delay: 0s;
+  --reveal-ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  transition:
+    opacity 0.54s var(--reveal-ease) var(--reveal-delay),
+    transform 0.62s var(--reveal-ease) var(--reveal-delay);
+}
+
+.add-card__reveal--scroll[data-revealed="true"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
 .add-card {
   display: flex;
   flex-direction: column;
@@ -109,6 +129,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .add-card__reveal--scroll {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
   .add-card,
   .add-card__plus,
   .add-card__action {

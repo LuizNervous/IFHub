@@ -4,7 +4,7 @@
   align-items: center;
   justify-content: center;
   min-height: calc(100vh - var(--header-height));
-  padding: 80px 24px;
+  padding: 72px 24px 88px;
   overflow: hidden;
   text-align: center;
 }
@@ -115,13 +115,69 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 14px;
-  margin-top: 40px;
+  margin-top: 32px;
 }
 
 .hero__actions .button {
   min-height: 48px;
   padding: 12px 26px;
   font-size: 0.98rem;
+}
+
+/* ===== Micro-faixa de números reais do acervo ===== */
+.hero__metrics {
+  display: flex;
+  justify-content: center;
+  min-height: 36px;
+  margin-top: 24px;
+}
+
+.hero__metrics-pill {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  padding: 6px 16px;
+  font-size: 0.84rem;
+  color: var(--color-muted);
+  background: rgba(10, 26, 51, 0.48);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-variant-numeric: tabular-nums;
+  transition:
+    border-color var(--transition),
+    background var(--transition),
+    color var(--transition),
+    transform 0.2s ease;
+}
+
+.hero__metrics-pill:hover,
+.hero__metrics-pill:focus-visible {
+  color: var(--color-white);
+  border-color: color-mix(in srgb, var(--color-teal) 55%, var(--color-border));
+  background: rgba(16, 40, 71, 0.68);
+  transform: translateY(-1px);
+}
+
+.hero__metric strong {
+  color: var(--color-white);
+  font-weight: 600;
+}
+
+.hero__metric-sep {
+  color: var(--color-teal);
+  opacity: 0.7;
+}
+
+.hero__metrics-placeholder {
+  display: inline-block;
+  width: 240px;
+  height: 32px;
+  border-radius: 999px;
+  background: rgba(157, 178, 201, 0.06);
 }
 
 /* ===== Easter Egg: Modo Laboratório (só aparece após 5x hover no subtítulo) ===== */
@@ -210,6 +266,55 @@
   }
 }
 
+/* ===== Convite discreto para rolar até a Vitrine Orbital ===== */
+.hero__scroll-cue {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--color-muted);
+  background: rgba(5, 8, 13, 0.55);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  cursor: pointer;
+  transition:
+    color var(--transition),
+    border-color var(--transition),
+    background var(--transition);
+}
+
+.hero__scroll-cue:hover,
+.hero__scroll-cue:focus-visible {
+  color: var(--color-white);
+  border-color: color-mix(in srgb, var(--color-teal) 55%, var(--color-border));
+  background: rgba(10, 26, 51, 0.72);
+}
+
+.hero__scroll-arrow {
+  display: inline-block;
+  color: var(--color-teal);
+  animation: hero-cue-float 2.2s ease-in-out infinite;
+}
+
+@keyframes hero-cue-float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(3px);
+  }
+}
+
 @media (max-width: 560px) {
   .hero__secret {
     border-radius: 16px;
@@ -220,7 +325,8 @@
 @media (prefers-reduced-motion: reduce) {
   .hero__content,
   .hero__secret,
-  .hero__secret-prompt {
+  .hero__secret-prompt,
+  .hero__scroll-arrow {
     animation: none;
     opacity: 1;
     transform: none;

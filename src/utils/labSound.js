@@ -157,3 +157,18 @@ export function playSuccess() {
   playTone(659.25, 0.08, 0.032, "sine", 0);
   playTone(987.77, 0.13, 0.034, "sine", 0.06);
 }
+
+/** Pulso óptico/magnético ultrassutil ao girar o carrossel orbital */
+export function playOrbitStep(intensity = 0) {
+  if (!isLabSoundEnabled()) return;
+  const clamped = Math.min(1, Math.max(0, intensity));
+  const freq = 420 + clamped * 220;
+  playTone(freq, 0.028, 0.02 + clamped * 0.012, "triangle", 0);
+}
+
+/** Harmônico leve ao abrir o projeto focado no carrossel */
+export function playOrbitSelect() {
+  if (!isLabSoundEnabled()) return;
+  playTone(523.25, 0.06, 0.026, "sine", 0);
+  playTone(783.99, 0.1, 0.024, "sine", 0.04);
+}
